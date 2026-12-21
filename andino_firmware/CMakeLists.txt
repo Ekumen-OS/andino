@@ -12,9 +12,18 @@ install(
 
 install(
   DIRECTORY
+    boards
+    include
     src
   DESTINATION
     share/${PROJECT_NAME}/
+)
+
+install(
+  FILES
+    scripts/version.py
+  DESTINATION
+    share/${PROJECT_NAME}/scripts
 )
 
 ament_package()
