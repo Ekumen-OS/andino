@@ -34,6 +34,13 @@ This hardware interface implements the following state interfaces per joint (for
  - *Position*: The position is obtained via encoder information from the microcontroller.
  - *Velocity*: Velocity is calculated via encoder information from the microcontroller.
 
+If the `ros2_control` tag has a `<sensor>` (at most one, the IMU), the following state interfaces are also implemented for it:
+ - *Orientation*: `orientation.x`, `orientation.y`, `orientation.z` and `orientation.w`, as a quaternion.
+ - *Angular velocity*: `angular_velocity.x`, `angular_velocity.y` and `angular_velocity.z`, in rad/s.
+ - *Linear acceleration*: `linear_acceleration.x`, `linear_acceleration.y` and `linear_acceleration.z`, in m/s², without the gravity.
+
+The configuration of the hardware interface fails if the robot description has the sensor but the microcontroller doesn't detect an IMU.
+
 ### Command interfaces
 
 This hardware interface uses the following command interfaces per joint (for left and right joint):

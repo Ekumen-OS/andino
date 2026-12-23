@@ -29,7 +29,9 @@
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "andino_base/diffdrive_andino.h"
 
+#include <limits>
 #include <memory>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -46,6 +48,37 @@ namespace {
 // Creates a SerialMcu connected to the configured serial device.
 std::unique_ptr<Mcu> make_serial_mcu(const DiffDriveAndino::Config& config) {
   return SerialMcu::open(config.serial_device, config.baud_rate, config.timeout);
+}
+
+// Returns the names of the state interfaces of an IMU, which are the ones that the
+// imu_sensor_broadcaster expects, along with the values of @p imu_data they correspond to.
+std::vector<std::pair<std::string, double*>> get_imu_interfaces(Mcu::ImuData* imu_data) {
+  return {
+      {"orientation.x", &imu_data->orientation[0]},
+      {"orientation.y", &imu_data->orientation[1]},
+      {"orientation.z", &imu_data->orientation[2]},
+      {"orientation.w", &imu_data->orientation[3]},
+      {"angular_velocity.x", &imu_data->angular_velocity[0]},
+      {"angular_velocity.y", &imu_data->angular_velocity[1]},
+      {"angular_velocity.z", &imu_data->angular_velocity[2]},
+      {"linear_acceleration.x", &imu_data->linear_acceleration[0]},
+      {"linear_acceleration.y", &imu_data->linear_acceleration[1]},
+      {"linear_acceleration.z", &imu_data->linear_acceleration[2]},
+  };
+}
+
+// Checks that the state interfaces of the sensor are exactly the ones of an IMU, in any order.
+bool has_imu_state_interfaces(const hardware_interface::ComponentInfo& sensor) {
+  std::set<std::string> expected;
+  Mcu::ImuData imu_data;
+  for (const auto& [name, value] : get_imu_interfaces(&imu_data)) {
+    expected.insert(name);
+  }
+  std::set<std::string> actual;
+  for (const hardware_interface::InterfaceInfo& interface : sensor.state_interfaces) {
+    actual.insert(interface.name);
+  }
+  return actual == expected && sensor.state_interfaces.size() == expected.size();
 }
 
 }  // namespace
@@ -92,6 +125,25 @@ hardware_interface::CallbackReturn DiffDriveAndino::on_init(const hardware_inter
     }
   }
 
+  // The IMU is optional: it is only used if the robot description has a sensor.
+  config_.imu_sensor_name.clear();
+  if (info.sensors.size() > 1) {
+    RCLCPP_FATAL(logger_, "%zu sensors found. At most 1 (the IMU) expected.", info.sensors.size());
+    return hardware_interface::CallbackReturn::ERROR;
+  }
+  if (!info.sensors.empty()) {
+    const hardware_interface::ComponentInfo& sensor = info.sensors.front();
+    if (!has_imu_state_interfaces(sensor)) {
+      RCLCPP_FATAL(logger_, "Sensor '%s' doesn't have the state interfaces of an IMU.", sensor.name.c_str());
+      return hardware_interface::CallbackReturn::ERROR;
+    }
+    config_.imu_sensor_name = sensor.name;
+  }
+  // There is no IMU data until the first read.
+  for (const auto& [name, value] : get_imu_interfaces(&imu_data_)) {
+    *value = std::numeric_limits<double>::quiet_NaN();
+  }
+
   // Set up the wheels
   left_wheel_.Setup(config_.left_wheel_name, config_.enc_ticks_per_rev);
   right_wheel_.Setup(config_.right_wheel_name, config_.enc_ticks_per_rev);
@@ -108,6 +160,14 @@ hardware_interface::CallbackReturn DiffDriveAndino::on_configure(const rclcpp_li
   mcu_ = mcu_factory_(config_);
   if (!mcu_) {
     RCLCPP_FATAL(logger_, "Failed to set up the communication with the microcontroller.");
+    return hardware_interface::CallbackReturn::ERROR;
+  }
+
+  if (has_imu() && !mcu_->is_imu_available()) {
+    RCLCPP_FATAL(logger_,
+                 "The robot description has an IMU, but the microcontroller didn't detect it. Check its wiring, or "
+                 "remove it from the robot description.");
+    mcu_.reset();
     return hardware_interface::CallbackReturn::ERROR;
   }
 
@@ -141,6 +201,12 @@ std::vector<hardware_interface::StateInterface> DiffDriveAndino::export_state_in
       hardware_interface::StateInterface(right_wheel_.name_, hardware_interface::HW_IF_VELOCITY, &right_wheel_.vel_));
   state_interfaces.emplace_back(
       hardware_interface::StateInterface(right_wheel_.name_, hardware_interface::HW_IF_POSITION, &right_wheel_.pos_));
+
+  if (has_imu()) {
+    for (const auto& [name, value] : get_imu_interfaces(&imu_data_)) {
+      state_interfaces.emplace_back(hardware_interface::StateInterface(config_.imu_sensor_name, name, value));
+    }
+  }
 
   return state_interfaces;
 }
@@ -180,7 +246,15 @@ hardware_interface::return_type DiffDriveAndino::read(const rclcpp::Time& /* tim
     return hardware_interface::return_type::ERROR;
   }
 
-  const Mcu::EncodersData encoders = mcu_->read_encoders();
+  Mcu::EncodersData encoders;
+  if (has_imu()) {
+    // Read everything with a single command, to save a round trip to the microcontroller.
+    const Mcu::EncodersAndImuData data = mcu_->read_encoders_and_imu();
+    encoders = data.encoders_data;
+    imu_data_ = data.imu_data;
+  } else {
+    encoders = mcu_->read_encoders();
+  }
 
   left_wheel_.enc_ = encoders[0];
   right_wheel_.enc_ = encoders[1];
