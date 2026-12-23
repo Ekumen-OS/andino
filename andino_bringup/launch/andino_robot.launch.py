@@ -55,12 +55,20 @@ def generate_launch_description():
             default_value='True',
             description='Indicates whether to include rplidar launch.')
     rplidar =  LaunchConfiguration('include_rplidar')
+    imu_arg = DeclareLaunchArgument(
+            'include_imu',
+            default_value='False',
+            description='Indicates whether the robot has an IMU, to publish its data.')
+    imu = LaunchConfiguration('include_imu')
 
     # Includes andino_description launch file
     include_andino_description = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(pkg_andino_description, 'launch', 'andino_description.launch.py'),
         ),
+        launch_arguments={
+            'include_imu': imu,
+        }.items(),
     )
 
     # Include andino_control launch file
@@ -69,6 +77,7 @@ def generate_launch_description():
             os.path.join(pkg_andino_control, 'launch', 'andino_control.launch.py'),
         ),
         launch_arguments={
+            'include_imu': imu,
         }.items()
     )
 
@@ -101,6 +110,7 @@ def generate_launch_description():
     camera_timer = TimerAction(period=3.0, actions=[include_camera])
 
     return LaunchDescription([
+        imu_arg,
         include_andino_description,
         andino_control_timer,
         camera_arg,

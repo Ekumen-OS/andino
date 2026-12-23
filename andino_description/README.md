@@ -20,6 +20,11 @@ For launching robot state publisher for filling up static tf information and ser
 ros2 launch andino_description andino_description.launch.py
 ```
 
+The IMU is optional, and it isn't part of the description by default. Use the `include_imu` argument to add it (the `imu_link` frame, and the sensor for `ros2_control`):
+```
+ros2 launch andino_description andino_description.launch.py include_imu:=True
+```
+
 For launching the robot state publisher and providing some visualization with rviz to analyze the robot description.
 ```
 ros2 launch andino_description view_andino.launch.py
