@@ -71,7 +71,9 @@ Imu::Vector3 ImuArduino::get_angular_velocity() const {
   // See https://learn.adafruit.com/adafruit-bno055-absolute-orientation-sensor/overview for
   // further information.
   imu::Vector<3> angular_velocity = g_bno055_imu.getVector(Adafruit_BNO055::VECTOR_GYROSCOPE);
-  return Vector3{angular_velocity.x(), angular_velocity.y(), angular_velocity.z()};
+  // The Adafruit library returns the angular velocity in degrees per second.
+  return Vector3{angular_velocity.x() * DEG_TO_RAD, angular_velocity.y() * DEG_TO_RAD,
+                 angular_velocity.z() * DEG_TO_RAD};
 }
 
 Imu::Vector3 ImuArduino::get_linear_acceleration() const {
