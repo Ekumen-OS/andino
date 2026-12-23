@@ -128,9 +128,14 @@ source install/setup.bash
 
 ### Install the binaries
 
-The packages have been also released via ROS package manager system for the Humble and Jazzy distros. You can check them [here](https://repo.ros2.org/status_page/ros_humble_default.html?q=andino) (Humble) and [here](https://repo.ros2.org/status_page/ros_jazzy_default.html?q=andino) (Jazzy).
+For ROS 2 Humble, you can install [Andino binary packages](https://repo.ros2.org/status_page/ros_humble_default.html?q=andino) with `apt`.
+For example, to install `andino_description`, run:
 
-These packages can be installed using `apt` (e.g: `sudo apt install ros-humble-andino-description` or `sudo apt install ros-jazzy-andino-description`) or using `rosdep`.
+```bash
+sudo apt install ros-humble-andino-description
+```
+
+Andino binary packages are not currently available for ROS 2 Jazzy. Follow the [Build from Source](#build-from-source) instructions instead.
 
 ## :rocket: Usage
 
