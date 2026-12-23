@@ -35,16 +35,19 @@ from ament_index_python.packages import get_package_share_directory
 
 from launch_ros.actions import Node
 from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.substitutions import LaunchConfiguration
 
 
-def generate_launch_description():
+def launch_setup(context):
 
     # Obtains andino_description's share directory path.
     pkg_andino_description = get_package_share_directory('andino_description')
 
     # Obtain urdf from xacro files.
     arguments = {
-        'yaml_config_dir': os.path.join(pkg_andino_description, 'config', 'andino')
+        'yaml_config_dir': os.path.join(pkg_andino_description, 'config', 'andino'),
+        'include_imu': LaunchConfiguration('include_imu').perform(context),
     }
     doc = xacro.process_file(
         os.path.join(pkg_andino_description, 'urdf', 'andino.urdf.xacro'),
@@ -62,8 +65,21 @@ def generate_launch_description():
         parameters=[params],
     )
 
+    return [rsp]
+
+
+def generate_launch_description():
+
+    imu_argument = DeclareLaunchArgument(
+        'include_imu',
+        default_value='False',
+        description='Indicates whether the robot has an IMU.',
+    )
+
+    # The xacro files are processed once the value of the launch arguments is known.
     return LaunchDescription(
         [
-            rsp,
+            imu_argument,
+            OpaqueFunction(function=launch_setup),
         ]
     )

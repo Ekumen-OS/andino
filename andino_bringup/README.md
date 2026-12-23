@@ -16,6 +16,8 @@ It includes:
 - `camera.launch.py`: file to execute the camera drivers, using `v4l2_camera` package. If not necessary, it can be disabled using the `include_camera` parameter.
 - `rplidar.launch.py`: file to execute the drivers of the RP 2D LiDAR attached to the robot. If not necessary, it can be disabled using the `include_rplidar` parameter.
 
+If the robot has the optional IMU, set the `include_imu` parameter to `True` (it is `False` by default) to publish its data on the `/imu/data` topic. See the [`andino_control`'s README](../andino_control/README.md#imu) for more information.
+
 ### Other launch files included
 
 These launch files are included just in case you want to command the robot in different ways, or visualize the information:

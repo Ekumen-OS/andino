@@ -14,3 +14,17 @@ camera:
   dx: 0.098
   dy: 0.0
   dz: 0.025
+
+# The IMU (GY-BNO055 board) lies on its support in the base chassis with the chip facing down and the
+# pin header towards the back of the robot, hence the rotation of its axes.
+imu:
+  mass: 0.003         # mass in Kg
+  x_size: 0.012       # Dimension in x axis
+  y_size: 0.020       # Dimension in y axis
+  z_size: 0.0016      # Dimension in z axis
+  dx: 0.0006
+  dy: 0.0
+  dz: 0.008
+  roll: 0.0
+  pitch: 3.14159265359
+  yaw: 0.0

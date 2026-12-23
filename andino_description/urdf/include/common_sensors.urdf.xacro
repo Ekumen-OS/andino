@@ -95,4 +95,39 @@
 
 </xacro:macro>
 
+
+<xacro:macro name="imu_sensor" params="parent_link sensor_prop">
+
+  <xacro:property name="imu_prop" value="${sensor_prop['imu']}"/>
+
+  <link name="imu_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${imu_prop['x_size']} ${imu_prop['y_size']} ${imu_prop['z_size']}"/>
+      </geometry>
+      <material name="dark_grey"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <box size="${imu_prop['x_size']} ${imu_prop['y_size']} ${imu_prop['z_size']}"/>
+      </geometry>
+    </collision>
+    <xacro:box_inertia m="${imu_prop['mass']}"
+                            x="${imu_prop['x_size']}"
+                            y="${imu_prop['y_size']}"
+                            z="${imu_prop['z_size']}"
+                            o_xyz="0 0 0"
+                            o_rpy="0 0 0" />
+  </link>
+
+  <joint name="imu_joint" type="fixed">
+    <parent link="${parent_link}"/>
+    <child link="imu_link"/>
+    <origin xyz="${imu_prop['dx']} ${imu_prop['dy']} ${imu_prop['dz']}" rpy="${imu_prop['roll']} ${imu_prop['pitch']} ${imu_prop['yaw']}"/>
+  </joint>
+
+</xacro:macro>
+
 </robot>

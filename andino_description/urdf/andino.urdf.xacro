@@ -14,6 +14,7 @@
   <xacro:property name="caster_wheel_props" value="${xacro.load_yaml(caster_wheel_yaml)}"/>
   <xacro:arg name="use_fixed_caster" default="True"/>
   <xacro:arg name="use_real_ros_control" default="True"/>
+  <xacro:arg name="include_imu" default="False"/>
 
   <xacro:property name="wheel_yaml" value="$(arg yaml_config_dir)/wheel.yaml" />
   <xacro:property name="wheel_props" value="${xacro.load_yaml(wheel_yaml)}"/>
@@ -102,10 +103,15 @@
   <xacro:camera_sensor parent_link="base_link" sensor_prop="${sensor_prop}">
   </xacro:camera_sensor>
 
+  <xacro:if value="$(arg include_imu)">
+    <xacro:imu_sensor parent_link="base_link" sensor_prop="${sensor_prop}">
+    </xacro:imu_sensor>
+  </xacro:if>
+
   <!-- ros2_control -->
   <xacro:if value="$(arg use_real_ros_control)">
     <xacro:include filename="$(find ${package_name})/urdf/include/andino_control.urdf.xacro" />
-    <xacro:control hardware_props="${hardware_props}" />
+    <xacro:control hardware_props="${hardware_props}" include_imu="$(arg include_imu)" />
   </xacro:if>
 
 
