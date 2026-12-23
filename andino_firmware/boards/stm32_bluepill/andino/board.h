@@ -49,7 +49,7 @@ namespace andino {
 struct Board {
   /// @brief Serial port baud rate. It is not used, because the serial port is the USB CDC one
   /// (which doesn't have a baud rate), but the serial stream still needs one.
-  static constexpr unsigned long kSerialBaudRate{57600};
+  static constexpr unsigned long kSerialBaudRate{115200};
 
   /// @brief Left encoder channel A pin.
   static constexpr uint8_t kLeftEncoderChannelAGpioPin{PB12};

@@ -39,7 +39,35 @@
 
 namespace andino_base {
 
+namespace {
+
+// Converts a baud rate to its LibSerial value. It returns BAUD_INVALID if it isn't supported.
+LibSerial::BaudRate to_libserial_baud_rate(int32_t baud_rate) {
+  switch (baud_rate) {
+    case 9600:
+      return LibSerial::BaudRate::BAUD_9600;
+    case 19200:
+      return LibSerial::BaudRate::BAUD_19200;
+    case 38400:
+      return LibSerial::BaudRate::BAUD_38400;
+    case 57600:
+      return LibSerial::BaudRate::BAUD_57600;
+    case 115200:
+      return LibSerial::BaudRate::BAUD_115200;
+    default:
+      return LibSerial::BaudRate::BAUD_INVALID;
+  }
+}
+
+}  // namespace
+
 std::unique_ptr<SerialMcu> SerialMcu::open(const std::string& serial_device, int32_t baud_rate, int32_t timeout_ms) {
+  const LibSerial::BaudRate libserial_baud_rate = to_libserial_baud_rate(baud_rate);
+  if (libserial_baud_rate == LibSerial::BaudRate::BAUD_INVALID) {
+    std::cerr << "Unsupported baud rate: " << baud_rate << "." << std::endl;
+    return nullptr;
+  }
+
   // The constructor is private, so std::make_unique cannot be used.
   std::unique_ptr<SerialMcu> serial_mcu(new SerialMcu());
   serial_mcu->timeout_ms_ = timeout_ms;
@@ -52,12 +80,8 @@ std::unique_ptr<SerialMcu> SerialMcu::open(const std::string& serial_device, int
     // And tipically when the serial port is opened, the Microcontroller is reset.
     std::this_thread::sleep_for(std::chrono::seconds(2));
 
-    // TODO(francocipollone): Use baud_rate from parameter.
-    if (baud_rate != 57600) {
-      std::cerr << "A baudrate different than 57600 is not supported yet." << std::endl;
-    }
     // Configure the serial port.
-    serial_port.SetBaudRate(LibSerial::BaudRate::BAUD_57600);
+    serial_port.SetBaudRate(libserial_baud_rate);
     serial_port.SetCharacterSize(LibSerial::CharacterSize::CHAR_SIZE_8);
     serial_port.SetParity(LibSerial::Parity::PARITY_NONE);
     serial_port.SetStopBits(LibSerial::StopBits::STOP_BITS_1);

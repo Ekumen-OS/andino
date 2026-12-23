@@ -101,7 +101,7 @@ hardware_interface::HardwareInfo MakeHardwareInfo() {
       {"left_wheel_name", "left_wheel_joint"},
       {"right_wheel_name", "right_wheel_joint"},
       {"serial_device", "/dev/ttyTEST"},
-      {"baud_rate", "115200"},
+      {"baud_rate", "57600"},
       {"timeout", "500"},
       {"enc_ticks_per_rev", std::to_string(kTicksPerRev)},
   };
@@ -194,7 +194,7 @@ TEST_F(DiffDriveAndinoTest, ConfigurePassesParametersToMcuFactory) {
   EXPECT_EQ(factory_config_->left_wheel_name, "left_wheel_joint");
   EXPECT_EQ(factory_config_->right_wheel_name, "right_wheel_joint");
   EXPECT_EQ(factory_config_->serial_device, "/dev/ttyTEST");
-  EXPECT_EQ(factory_config_->baud_rate, 115200);
+  EXPECT_EQ(factory_config_->baud_rate, 57600);
   EXPECT_EQ(factory_config_->timeout, 500);
   EXPECT_EQ(factory_config_->enc_ticks_per_rev, kTicksPerRev);
 }

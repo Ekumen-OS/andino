@@ -105,7 +105,7 @@ The serial port of the Blue Pill is its own USB port (USB CDC). Once the firmwar
 
 ## Talking to the Firmware (Serial Monitor)
 
-With the firmware flashed, you can open a serial connection to the board (57600 baud, as configured in `platformio.ini`) to send the firmware commands described in the [firmware README](../README.md#serial-interface):
+With the firmware flashed, you can open a serial connection to the board (115200 baud, as configured in `platformio.ini`) to send the firmware commands described in the [firmware README](../README.md#serial-interface):
 ```bash
 docker compose -f docker/compose.yaml run --rm dev pio device monitor
 ```
