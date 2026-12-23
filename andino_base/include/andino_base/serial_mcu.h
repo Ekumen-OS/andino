@@ -44,7 +44,8 @@ class SerialMcu : public Mcu {
  public:
   /// @brief Opens and configures the serial communication.
   /// @param[in] serial_device Path to the serial device(eg. /dev/ttyACM0)
-  /// @param[in] baud_rate Baud rate of the serial connection(eg. 57600)
+  /// @param[in] baud_rate Baud rate of the serial connection. One of 9600, 19200, 38400, 57600 or 115200. It must match
+  ///            the one of the firmware.
   /// @param[in] timeout_ms Timeout in milliseconds.
   /// @returns The connection to the microcontroller, or nullptr if the serial port could not be opened and configured.
   static std::unique_ptr<SerialMcu> open(const std::string& serial_device, int32_t baud_rate, int32_t timeout_ms);

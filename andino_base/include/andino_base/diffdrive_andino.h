@@ -61,7 +61,7 @@ class DiffDriveAndino : public hardware_interface::SystemInterface {
     int enc_ticks_per_rev = 700;
     // Communication parameters.
     std::string serial_device = "/dev/ttyUSB0";
-    int baud_rate = 57600;
+    int baud_rate = 115200;
     int timeout = 1000;
   };
 

@@ -24,7 +24,7 @@ The hardware interface accepts some parameters that are passed via the urdf desc
 | left_wheel_name      | Name of the left wheel joint. |
 | right_wheel_name     | Name of the right wheel joint. |
 | serial_device        | Path to the serial device. |
-| baud_rate            | Baud rate of the serial communication. |
+| baud_rate            | Baud rate of the serial communication: 9600, 19200, 38400, 57600 or 115200. It must match the one of the firmware. |
 | timeout              | Timeout for the communication. |
 | enc_ticks_per_rev    | Encoder ticks per revolution of the wheel. |
 

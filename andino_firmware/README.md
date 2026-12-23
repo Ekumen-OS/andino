@@ -127,13 +127,13 @@ The application is configured with an `App::Config` (see [`include/andino/app/ap
 | `pid_rate_hz` | `30` | PID computation rate [Hz] |
 | `pid_gains` | `{30, 10, 0, 10}` | Initial PID tuning gains `{kp, kd, ki, ko}` (they can be changed with `setpid`) |
 
-The serial baud rate (`57600`) is `Board::kSerialBaudRate`, in the board package, and it must match the one used by the host. The maximum motor speed (PWM duty cycle `255`) is `Motor::kMaxSpeed`, in [`include/andino/drivers/motor.h`](./include/andino/drivers/motor.h).
+The serial baud rate (`115200`) is `Board::kSerialBaudRate`, in the board package, and it must match the one used by the host. The maximum motor speed (PWM duty cycle `255`) is `Motor::kMaxSpeed`, in [`include/andino/drivers/motor.h`](./include/andino/drivers/motor.h).
 
 ---
 
 ## Serial Interface
 
-The firmware is controlled through a text-based protocol over the serial port (57600 baud, except on the Blue Pill, whose serial port is USB and has no baud rate).
+The firmware is controlled through a text-based protocol over the serial port (115200 baud, except on the Blue Pill, whose serial port is USB and has no baud rate).
 
 ### Commands
 
@@ -155,7 +155,7 @@ The IMU values are the orientation as a quaternion, the angular velocity in rad/
 
 ### Test it!
 
-Create a serial connection (at 57600 baud, unless the board is a Blue Pill), e.g. with the PlatformIO serial monitor (`pio device monitor`, or through Docker: `docker compose -f docker/compose.yaml run --rm dev pio device monitor`). Remember to terminate every message with a carriage return.
+Create a serial connection (at 115200 baud, unless the board is a Blue Pill), e.g. with the PlatformIO serial monitor (`pio device monitor`, or through Docker: `docker compose -f docker/compose.yaml run --rm dev pio device monitor`). Remember to terminate every message with a carriage return.
 
 * **Open loop verification**
   - Send `setpwm 255 255` to go full speed.

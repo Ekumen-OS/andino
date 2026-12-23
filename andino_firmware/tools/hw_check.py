@@ -69,7 +69,7 @@ EXIT_OK = 0
 EXIT_CHECKS_FAILED = 1
 EXIT_ERROR = 2
 
-BAUD_RATE = 57600
+BAUD_RATE = 115200
 ERROR_PREFIX = "[ERROR]"
 
 # A firmware version, e.g. "0.2.0".

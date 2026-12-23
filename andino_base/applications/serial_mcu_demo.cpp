@@ -37,7 +37,7 @@
 #include "andino_base/serial_mcu.h"
 
 DEFINE_string(serial_port, "/dev/ttyUSB0", "Serial port");
-DEFINE_int32(baud_rate, 57600, "Baud rate");
+DEFINE_int32(baud_rate, 115200, "Baud rate");
 DEFINE_int32(timeout_ms, 1000, "Timeout in milliseconds for receiving a response from the Microcontroller");
 
 DEFINE_string(msg, "e", "MCU message(default read encoders)");

@@ -44,7 +44,7 @@ namespace andino {
 struct Board {
   /// @brief Serial port baud rate. It must match the one used by the host (see andino_base) and the
   /// `monitor_speed` in platformio.ini.
-  static constexpr unsigned long kSerialBaudRate{57600};
+  static constexpr unsigned long kSerialBaudRate{115200};
 
   /// @brief Left encoder channel A pin. Connected to PD2 (digital pin 2).
   static constexpr uint8_t kLeftEncoderChannelAGpioPin{2};
