@@ -43,3 +43,15 @@ def test_xacro_processing():
         xacro.process_file(xacro_file_path)
     except Exception as e:
         pytest.fail(f"Xacro processing failed: {e}")
+
+@pytest.mark.parametrize("include_imu", ["False", "True"])
+def test_imu_is_optional(include_imu):
+    """Test that the IMU link and the ros2_control sensor are only present when requested"""
+    xacro_file_path = os.path.join(get_package_share_directory("andino_description"), 'urdf', 'andino.urdf.xacro')
+
+    doc = xacro.process_file(xacro_file_path, mappings={"include_imu": include_imu})
+
+    links = [link.getAttribute("name") for link in doc.getElementsByTagName("link")]
+    sensors = [sensor.getAttribute("name") for sensor in doc.getElementsByTagName("sensor")]
+    assert ("imu_link" in links) == (include_imu == "True")
+    assert sensors == (["imu_sensor"] if include_imu == "True" else [])

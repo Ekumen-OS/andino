@@ -33,15 +33,22 @@ import os
 from ament_index_python.packages import get_package_share_directory
 
 from launch import LaunchDescription
-from launch.actions import RegisterEventHandler
+from launch.actions import DeclareLaunchArgument, RegisterEventHandler
+from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
-from launch.substitutions import Command
+from launch.substitutions import Command, LaunchConfiguration
 
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
+
+    include_imu_arg = DeclareLaunchArgument(
+        'include_imu',
+        default_value='False',
+        description='Indicates whether to publish the IMU data. The robot description must include the IMU.',
+    )
 
     controller_params_file = os.path.join(get_package_share_directory("andino_control"),'config','andino_controllers.yaml')
 
@@ -58,6 +65,7 @@ def generate_launch_description():
             ('/diff_controller/cmd_vel', 'cmd_vel_stamped'),
             ('/diff_controller/cmd_vel_out', 'cmd_vel_out'),
             ('/diff_controller/odom', 'odom'),
+            ('/imu_sensor_broadcaster/imu', 'imu/data'),
         ],
         output="both",
     )
@@ -74,11 +82,26 @@ def generate_launch_description():
         arguments=["diff_controller", "--controller-manager", "/controller_manager"],
     )
 
+    imu_sensor_broadcaster_spawner = Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=["imu_sensor_broadcaster", "--controller-manager", "/controller_manager"],
+        condition=IfCondition(LaunchConfiguration('include_imu')),
+    )
+
     # Delay start of diff_drive_controller_spawner after `joint_state_broadcaster`
     delay_diff_drive_controller_spawner_after_joint_state_broadcaster_spawner = RegisterEventHandler(
         event_handler=OnProcessExit(
             target_action=joint_state_broadcaster_spawner,
             on_exit=[diff_drive_controller_spawner],
+        )
+    )
+
+    # Delay start of imu_sensor_broadcaster_spawner after `joint_state_broadcaster`
+    delay_imu_sensor_broadcaster_spawner_after_joint_state_broadcaster_spawner = RegisterEventHandler(
+        event_handler=OnProcessExit(
+            target_action=joint_state_broadcaster_spawner,
+            on_exit=[imu_sensor_broadcaster_spawner],
         )
     )
 
@@ -95,9 +118,11 @@ def generate_launch_description():
     )
 
     nodes = [
+        include_imu_arg,
         control_node,
         joint_state_broadcaster_spawner,
         delay_diff_drive_controller_spawner_after_joint_state_broadcaster_spawner,
+        delay_imu_sensor_broadcaster_spawner_after_joint_state_broadcaster_spawner,
         relay_node,
     ]
 
