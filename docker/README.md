@@ -9,7 +9,7 @@
 Execute all the commands from the root of the repository.
 
 ```sh
-docker buildx bake dev
+docker buildx bake andino-dev
 export COMPOSE_FILE=compose.yaml:compose.dev.yaml
 docker compose run --rm andino bash
 ```
@@ -24,44 +24,50 @@ ros2 launch andino_description view_andino.launch.py
 
 #### Images
 
-The images are defined in [`docker-bake.hcl`](../docker-bake.hcl) and [`Dockerfile`](./Dockerfile), for ROS 2 Jazzy (the default) and Humble:
+The images are defined in [`docker-bake.hcl`](../docker-bake.hcl) and [`Dockerfile`](./Dockerfile), for ROS 2 Jazzy:
 
 | Image | Content |
 |---|---|
-| `dev` | The code of the packages, the packages and their tests already built, and the tools to build, test and debug them. |
-| `prod` | Only the packages already built and what they need to run. |
+| `andino-dev` | The code of the packages, the packages and their tests already built, and the tools to build, test and debug them. |
+| `andino` | Only the packages already built and what they need to run. |
 
 They support `amd64` and `arm64` (e.g. a Raspberry Pi), and are built for the architecture of the machine where the command runs.
 
-The dependencies are taken from the `package.xml` files of the packages, so there is no other list to update when one changes. The additional tools of the `dev` image are listed in [`dev-requirements.txt`](./dev-requirements.txt).
+The dependencies are taken from the `package.xml` files of the packages, so there is no other list to update when one changes. The additional tools of the `andino-dev` image are listed in [`dev-requirements.txt`](./dev-requirements.txt).
 
 #### Building the images
 
 - Build the development image:
 
 ```sh
-docker buildx bake dev
+docker buildx bake andino-dev
 ```
 
-- Build it for Humble:
+- Build the production image:
 
 ```sh
-docker buildx bake dev-humble
+docker buildx bake andino
 ```
 
-- Build the production image, or both images for all the distros:
+- **IMPORTANT**: The user of the `andino-dev` image must have the same UID and GID as yours to be able to edit the repository. They are 1000 by default, if yours are different (see `id`) set them:
 
 ```sh
-docker buildx bake prod
-docker buildx bake all
+USER_UID=$(id -u) USER_GID=$(id -g) docker buildx bake andino-dev
 ```
 
-The images are called `andino:<image>-<ros_distro>`, e.g. `andino:dev-jazzy`.
+##### Using another version of ROS 2
 
-- **IMPORTANT**: The user of the `dev` image must have the same UID and GID as yours to be able to edit the repository. They are 1000 by default, if yours are different (see `id`) set them:
+Jazzy is the only version supported by the images. To try another one, change the base image in the [`Dockerfile`](./Dockerfile), e.g. for Humble:
+
+```dockerfile
+FROM ros:humble-ros-core AS base
+```
+
+It is the only change needed. Then, remove the workspace of the previous version and build the images again:
 
 ```sh
-USER_UID=$(id -u) USER_GID=$(id -g) docker buildx bake dev
+docker compose -f compose.yaml -f compose.dev.yaml down --volumes
+docker buildx bake andino andino-dev
 ```
 
 #### Running the containers
@@ -73,23 +79,17 @@ The containers are defined in [`compose.yaml`](../compose.yaml), with a service 
 | `andino` | The robot: description, control, lidar and camera | `docker compose up andino` |
 | `rviz` | RViz, to visualize a robot in the same network | `docker compose up rviz` |
 
-They use the `prod` image, so build it first. To use other launch arguments, or to run something else, add the command:
+They use the `andino` image, so build it first. To use other launch arguments, or to run something else, add the command:
 
 ```sh
 docker compose run --rm andino ros2 launch andino_bringup andino_robot.launch.py include_imu:=True
-```
-
-To use Humble, set `ANDINO_ROS_DISTRO`:
-
-```sh
-ANDINO_ROS_DISTRO=humble docker compose up andino
 ```
 
 `ROS_DOMAIN_ID` is taken from the host if it is set.
 
 ##### Development
 
-[`compose.dev.yaml`](../compose.dev.yaml) makes the same services use the `dev` image, with the repository mounted in it. Select it once in each terminal:
+[`compose.dev.yaml`](../compose.dev.yaml) makes the same services use the `andino-dev` image, with the repository mounted in it. Select it once in each terminal:
 
 ```sh
 export COMPOSE_FILE=compose.yaml:compose.dev.yaml
@@ -97,7 +97,7 @@ export COMPOSE_FILE=compose.yaml:compose.dev.yaml
 
 Then, `docker compose run --rm andino bash` opens a terminal in the development environment (run it again to open more, they share the workspace), and `docker compose up` launches what you have built there.
 
-- The repository is mounted in `~/ws/src/andino`, so the changes are shared with the host. The rest of the workspace (including the build) is stored in a volume for each distro, which starts with the packages built in the image and is kept when the container is removed. To start from scratch, remove it:
+- The repository is mounted in `~/ws/src/andino`, so the changes are shared with the host. The rest of the workspace (including the build) is stored in a volume, which starts with the packages built in the image and is kept when the container is removed. To start from scratch, remove it:
 
   ```sh
   docker compose down --volumes
@@ -123,10 +123,10 @@ colcon build
 colcon test --event-handlers console_direct+ --return-code-on-test-failure
 ```
 
-The `dev` image also contains the code and the tests already built, so CI runs them without mounting the repository:
+The `andino-dev` image also contains the code and the tests already built, so CI runs them without mounting the repository:
 
 ```sh
-docker run --rm andino:dev-jazzy colcon test --event-handlers console_direct+ --return-code-on-test-failure
+docker run --rm andino-dev colcon test --event-handlers console_direct+ --return-code-on-test-failure
 ```
 
 ##### Graphical applications

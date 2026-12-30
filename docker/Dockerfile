@@ -38,10 +38,11 @@
 #                                    ├─ build-dev
 #                                    └─ dev (+ the workspace built in build-dev)
 
-ARG ROS_DISTRO=jazzy
-
 # Common to all the images: ROS, the user and the entrypoint.
-FROM ros:${ROS_DISTRO}-ros-core AS base
+#
+# To use another version of ROS 2, change the tag of the image (e.g. ros:humble-ros-core). It is the
+# only change needed: the image defines ROS_DISTRO, which is used in the rest of the file.
+FROM ros:jazzy-ros-core AS base
 SHELL ["/bin/bash", "-e", "-o", "pipefail", "-c"]
 # The Ubuntu 24.04 image already has a user with the UID 1000, which is replaced.
 # The groups give access to the serial ports and the camera.
