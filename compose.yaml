@@ -1,0 +1,80 @@
+# BSD 3-Clause License
+#
+# Copyright (c) 2026, Ekumen Inc.
+# All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this
+#    list of conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice,
+#    this list of conditions and the following disclaimer in the documentation
+#    and/or other materials provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its
+#    contributors may be used to endorse or promote products derived from
+#    this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+# DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+# FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+# DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+# SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+# CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+# OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+# The containers of Andino, one for each part of the system that can be launched. They use the prod
+# image, compose.dev.yaml makes them use the development one. See docker/README.md.
+#
+# ANDINO_ROS_DISTRO selects the distro (jazzy by default). It isn't ROS_DISTRO because that one is
+# already set in the machines that have ROS installed.
+
+# There is a project for each distro, so that they don't share the build of the packages.
+name: andino-${ANDINO_ROS_DISTRO:-jazzy}
+
+x-common: &common
+  image: andino:prod-${ANDINO_ROS_DISTRO:-jazzy}
+  pull_policy: never
+  init: true
+  # Both are needed to communicate with the nodes in the host and in other containers (DDS uses
+  # shared memory between the ones that share the network).
+  network_mode: host
+  ipc: host
+
+services:
+  # The robot: description, control, lidar and camera.
+  andino:
+    <<: *common
+    command: ros2 launch andino_bringup andino_robot.launch.py
+    environment:
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
+    volumes:
+      # Includes the devices connected later. Only the ones allowed below can be used.
+      - /dev:/dev
+    device_cgroup_rules:
+      - c 81:* rmw   # Camera
+      - c 166:* rmw  # Serial ports (ttyACM)
+      - c 188:* rmw  # Serial ports (ttyUSB)
+
+  # Visualizes the robot. It has a profile because it is usually launched in another computer.
+  rviz:
+    <<: *common
+    profiles: [rviz]
+    command: ros2 launch andino_bringup rviz.launch.py
+    environment:
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
+      DISPLAY: ${DISPLAY:-}
+      XAUTHORITY: /tmp/.xauthority
+      QT_X11_NO_MITSHM: 1
+    volumes:
+      # Access to the X server with the credentials of the user, so xhost isn't needed.
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - ${XAUTHORITY:-/dev/null}:/tmp/.xauthority:ro
+      - /dev:/dev
+    device_cgroup_rules:
+      - c 226:* rmw  # GPU

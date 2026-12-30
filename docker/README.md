@@ -2,36 +2,40 @@
 
 #### Prerequisites
 
-It is a requirement to have `docker engine` already installed in the host machine.
+- [Docker Engine](https://docs.docker.com/engine/install/ubuntu/), with the Buildx and Compose plugins (the official packages include them).
 
-* See [Docker Installation Guide](https://docs.docker.com/engine/install/ubuntu/)
+#### Quick start
 
-For NVIDIA GPU support, `nvidia-container-toolkit` should be installed. *Skip this step if you don't have an NVIDIA graphics card*
+Execute all the commands from the root of the repository.
 
+```sh
+docker buildx bake dev
+export COMPOSE_FILE=compose.yaml:compose.dev.yaml
+docker compose run --rm andino bash
+```
 
-* Make sure you have the drivers installed:
-  ```sh
-  nvidia-smi
-  ```
-* See [NVIDIA Container Toolkit Installation Guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html)
+And inside the container:
+
+```sh
+colcon build
+source install/setup.bash
+ros2 launch andino_description view_andino.launch.py
+```
 
 #### Images
 
-All the images are defined in [`docker-bake.hcl`](../docker-bake.hcl) and [`Dockerfile`](./Dockerfile), for ROS 2 Jazzy (the default) and Humble:
+The images are defined in [`docker-bake.hcl`](../docker-bake.hcl) and [`Dockerfile`](./Dockerfile), for ROS 2 Jazzy (the default) and Humble:
 
-| Image | Use |
+| Image | Content |
 |---|---|
-| `runtime` | Run the robot. It contains the packages already built, without the tools to build them. |
-| `test` | Run the tests of the packages. |
-| `dev` | Development. The repository is mounted in it, and it has the tools to build and debug the packages. |
+| `dev` | The code of the packages, the packages and their tests already built, and the tools to build, test and debug them. |
+| `prod` | Only the packages already built and what they need to run. |
 
 They support `amd64` and `arm64` (e.g. a Raspberry Pi), and are built for the architecture of the machine where the command runs.
 
 The dependencies are taken from the `package.xml` files of the packages, so there is no other list to update when one changes. The additional tools of the `dev` image are listed in [`dev-requirements.txt`](./dev-requirements.txt).
 
 #### Building the images
-
-Execute the commands from the root of the repository.
 
 - Build the development image:
 
@@ -45,10 +49,10 @@ docker buildx bake dev
 docker buildx bake dev-humble
 ```
 
-- Build another image (`runtime`, `test`), or all of them for all the distros:
+- Build the production image, or both images for all the distros:
 
 ```sh
-docker buildx bake runtime
+docker buildx bake prod
 docker buildx bake all
 ```
 
@@ -60,40 +64,46 @@ The images are called `andino:<image>-<ros_distro>`, e.g. `andino:dev-jazzy`.
 USER_UID=$(id -u) USER_GID=$(id -g) docker buildx bake dev
 ```
 
-#### Running the tests
+#### Running the containers
+
+The containers are defined in [`compose.yaml`](../compose.yaml), with a service for each part of the system:
+
+| Service | What it launches | Command |
+|---|---|---|
+| `andino` | The robot: description, control, lidar and camera | `docker compose up andino` |
+| `rviz` | RViz, to visualize a robot in the same network | `docker compose up rviz` |
+
+They use the `prod` image, so build it first. To use other launch arguments, or to run something else, add the command:
 
 ```sh
-docker buildx bake test
-docker run --rm andino:test-jazzy
+docker compose run --rm andino ros2 launch andino_bringup andino_robot.launch.py include_imu:=True
 ```
 
-The `test` image contains the code, so build it again after changing it.
-
-#### Running the development container
-
-- Run a docker container:
+To use Humble, set `ANDINO_ROS_DISTRO`:
 
 ```sh
-./docker/run.sh
+ANDINO_ROS_DISTRO=humble docker compose up andino
 ```
 
-To run Humble:
+`ROS_DOMAIN_ID` is taken from the host if it is set.
+
+##### Development
+
+[`compose.dev.yaml`](../compose.dev.yaml) makes the same services use the `dev` image, with the repository mounted in it. Select it once in each terminal:
 
 ```sh
-./docker/run.sh --ros_distro humble
+export COMPOSE_FILE=compose.yaml:compose.dev.yaml
 ```
 
-- **IMPORTANT**: If you are using nvidia drivers add the `--use_nvidia` flag:
+Then, `docker compose run --rm andino bash` opens a terminal in the development environment (run it again to open more, they share the workspace), and `docker compose up` launches what you have built there.
 
-```sh
-./docker/run.sh --use_nvidia
-```
+- The repository is mounted in `~/ws/src/andino`, so the changes are shared with the host. The rest of the workspace (including the build) is stored in a volume for each distro, which starts with the packages built in the image and is kept when the container is removed. To start from scratch, remove it:
 
-You can also set specific image and container names:
+  ```sh
+  docker compose down --volumes
+  ```
 
-```sh
-./docker/run.sh --use_nvidia -i my_fancy_image_name -c my_fancy_container_name
-```
+  Do it also if you build the image again with other UID or GID.
 
 - The dependencies of the packages are already installed in the image. If you add a new one, build the image again, or install it only in the running container:
 
@@ -102,13 +112,23 @@ You can also set specific image and container names:
   rosdep install -i -y --from-paths src
   ```
 
-Note that the repository is mounted into a workspace. That is convenient if you
-are working in a single repository project. Note that for multi-repository
-workspace you should use another tool like vcs-tool to control via a `.repos`
-file the repositories in your workspace.
+- The container can use the serial ports, cameras, joysticks and GPUs of the host, even the ones connected while it is running, but not the rest of its devices.
 
-- To build:
+##### Tests
 
-  ```sh
-  colcon build
-  ```
+Run them in the development environment, after building the packages:
+
+```sh
+colcon build
+colcon test --event-handlers console_direct+ --return-code-on-test-failure
+```
+
+The `dev` image also contains the code and the tests already built, so CI runs them without mounting the repository:
+
+```sh
+docker run --rm andino:dev-jazzy colcon test --event-handlers console_direct+ --return-code-on-test-failure
+```
+
+##### Graphical applications
+
+They use the X server of the host with your credentials, which are taken from `XAUTHORITY`. If the applications can't connect to the display and that variable isn't set, set it (e.g. `export XAUTHORITY=~/.Xauthority`).

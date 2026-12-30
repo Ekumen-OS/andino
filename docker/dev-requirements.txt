@@ -1,4 +1,5 @@
 bash-completion
+build-essential
 curl
 evtest
 gdb
@@ -8,6 +9,7 @@ jstest-gtk
 nano
 openssh-client
 python3-colcon-argcomplete
+python3-colcon-common-extensions
 python3-pip
 python3-rosdep
 sudo

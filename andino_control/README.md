@@ -43,13 +43,13 @@ The hardware interface component for this robot is implemented by [`andino_base`
 
 ### Controller Manager
 
-The [Controller Manager](https://control.ros.org/humble/doc/ros2_control/controller_manager/doc/userdoc.html#controller-manager) is in charge of managing the lifecycle of the controllers, access to the hardware interfaces and offers services to the ROS-world.
+The [Controller Manager](https://control.ros.org/jazzy/doc/ros2_control/controller_manager/doc/userdoc.html#controller-manager) is in charge of managing the lifecycle of the controllers, access to the hardware interfaces and offers services to the ROS-world.
 
 The hardware interface to be activated when `controller_manager` node is activated is indicated via robot description passed via ROS 2 Parameter. A tag `<ros2_control>` is expected to be present in the robot description with the information of the hardware components to be activated as well as the state and command interfaces. See [`andino_control.urdf.xacro`](../andino_description/urdf/include/andino_control.urdf.xacro).
 
 ### ROS 2 Controllers
-The following controllers are being used from the available [ros2_controllers](https://control.ros.org/humble/doc/ros2_controllers/doc/controllers_index.html):
-  - [diff_drive_controller](https://control.ros.org/humble/doc/ros2_controllers/diff_drive_controller/doc/userdoc.html): *Controller for mobile robots with differential drive. Input for control are robot body velocity commands which are translated to wheel commands for the differential drive base. Odometry is computed from hardware feedback and published.*
+The following controllers are being used from the available [ros2_controllers](https://control.ros.org/jazzy/doc/ros2_controllers/doc/controllers_index.html):
+  - [diff_drive_controller](https://control.ros.org/jazzy/doc/ros2_controllers/diff_drive_controller/doc/userdoc.html): *Controller for mobile robots with differential drive. Input for control are robot body velocity commands which are translated to wheel commands for the differential drive base. Odometry is computed from hardware feedback and published.*
     - Used state interfaces:
       - left wheel velocity
       - right wheel velocity
@@ -58,11 +58,11 @@ The following controllers are being used from the available [ros2_controllers](h
     - Used command interfaces
       - left wheel velocity
       - right wheel velocity
-  - [joint_state_broadcaster](https://control.ros.org/humble/doc/ros2_controllers/joint_state_broadcaster/doc/userdoc.html): The broadcaster reads all state interfaces and reports them on `/joint_states` and `/dynamic_joint_states`.
+  - [joint_state_broadcaster](https://control.ros.org/jazzy/doc/ros2_controllers/joint_state_broadcaster/doc/userdoc.html): The broadcaster reads all state interfaces and reports them on `/joint_states` and `/dynamic_joint_states`.
     - Used state interfaces:
       - left wheel position
       - right wheel position
-  - [imu_sensor_broadcaster](https://control.ros.org/humble/doc/ros2_controllers/imu_sensor_broadcaster/doc/userdoc.html): The broadcaster reads the state interfaces of the IMU and publishes them on `/imu/data`. It is only used if the robot has an IMU.
+  - [imu_sensor_broadcaster](https://control.ros.org/jazzy/doc/ros2_controllers/imu_sensor_broadcaster/doc/userdoc.html): The broadcaster reads the state interfaces of the IMU and publishes them on `/imu/data`. It is only used if the robot has an IMU.
     - Used state interfaces:
       - IMU orientation, angular velocity and linear acceleration
 

@@ -53,7 +53,7 @@ This package aims to provide the necessary information to the correct assembly o
 
 ## Assembly Process
 
-  ### 1. Rear wheel 
+  ### 1. Rear wheel
   #### Place the base chassis face down, install the  wheel in the base chassis.
   <img src="docs/assembly/1.base_and_casterwheel.jpg" width="600">
 
@@ -62,12 +62,12 @@ This package aims to provide the necessary information to the correct assembly o
   <img src="docs/assembly/2.base_and_casterwheel_up.jpg" width="600">
 
   ### 2. Motors and IMU
-  
-  #### Install motors using 4 X 30mm screws and the IMU using a zip tide as shown in the image. 
+
+  #### Install motors using 4 X 30mm screws and the IMU using a zip tide as shown in the image.
 
   <img src="docs/assembly/3.motors_and_imu.jpg" width="600">
 
-  ### 3. Camera 
+  ### 3. Camera
 
   #### Pass the camera flex through the hole below the IMU base as shown in the image.
 
@@ -81,20 +81,20 @@ This package aims to provide the necessary information to the correct assembly o
 
   <img src="docs/assembly/6.camera_in_place.jpg" width="600">
 
-  ### 4. Raspberry 
+  ### 4. Raspberry
 
   #### Rotate the base 180 degrees and place the raspberry as shown in the image. And place the wheels by inserting them into the motors.
 
   <img src="docs/assembly/7.raspi_in_place.jpg" width="600">
 
   ### 5. Motor Driver
-  
-  #### Add power and 5V cables to the motor driver. at least 15cm for power cables.  
+
+  #### Add power and 5V cables to the motor driver. at least 15cm for power cables.
 
   <img src="docs/assembly/8.motor_driver_connections.jpg" width="600">
 
   #### Finish all the driver connections according to the [connection diagram](#motor-arduino)
-  
+
   <img src="docs/assembly/9.motor_driver_in_place.jpg" width="600">
 
   ### 6. Arduino
@@ -102,7 +102,7 @@ This package aims to provide the necessary information to the correct assembly o
   #### Place the arduino using the arduino lock base.
 
   <img src="docs/assembly/10.arduino_in_place.jpg" width="600">
-  
+
   #### Make the remaining connection of the [connection diagram](#motor-arduino) and organize the cables as you prefer.
 
   <img src="docs/assembly/10.1.organize_cables.jpg" width="600">
@@ -116,12 +116,12 @@ This package aims to provide the necessary information to the correct assembly o
 
   <img src="docs/assembly/12.lidar_in_place.jpg" width="600">
 
-  #### Place the lidar base above the base cassis and use screw it in place. 
+  #### Place the lidar base above the base cassis and use screw it in place.
 
   <img src="docs/assembly/12.1.place_lidar_base_in_main_chassis.jpg" width="600">
 
-  ### 8. Battery chassis. 
-  
+  ### 8. Battery chassis.
+
   #### Place the 5V step down driver and the killer switch in the battery chassis as shown in the image.
 
   <img src="docs/assembly/13.battery_case_switch_and_dcdc.jpg" width="600">
@@ -129,7 +129,7 @@ This package aims to provide the necessary information to the correct assembly o
   #### Exterior should looks like this
 
   <img src="docs/assembly/14.battery_case_outside.jpg" width="600">
-  
+
   #### Place the battery case inside the battery chassis as shown in the image.
 
   <img src="docs/assembly/15.battery_case_full.jpg" width="600">
@@ -180,8 +180,8 @@ You can either follow these steps or **rely on community contribution (Recommend
 ### Operative System
 
 The recommended operative system depends on which ROS 2 distro you want to use:
+- **Jazzy (recommended)**: Ubuntu Server/Desktop 24.04 - [Download](https://ubuntu.com/download/raspberry-pi)
 - **Humble**: Ubuntu Mate 22.04 ARM64 - [Download](https://ubuntu-mate.org/download/arm64/)
-- **Jazzy**: Ubuntu Server/Desktop 24.04 - [Download](https://ubuntu.com/download/raspberry-pi)
 
 > [!IMPORTANT]
 > It should work with either Desktop or Server versions. Desktop versions naturally are slower. Refer to https://ubuntu.com/download/raspberry-pi for general information on Ubuntu installation on Raspberry Pi.
@@ -249,7 +249,7 @@ Follow suit the instructions for installing next dependencies from binaries:
       > [!IMPORTANT] It is worth checking out official instructions on installing ROS on Raspberry PI platforms, in particular for Jazzy onwards.
     > See [here](https://docs.ros.org/en/jazzy/How-To-Guides/Installing-on-Raspberry-Pi.html#ros-2-on-raspberry-pi): Relying on noble-backports in Ubuntu Noble (24.04) is necessary.
 
-To automatically source ROS installation, it is recommended to add `source /opt/ros/humble/setup.bash` line to the `~/.bashrc` file.
+To automatically source ROS installation, it is recommended to add `source /opt/ros/jazzy/setup.bash` line (or `humble`) to the `~/.bashrc` file.
 
 #### Arduino
 
@@ -442,9 +442,9 @@ When it is the first time you run `rosdep`:
 ```bash
 rosdep update
 ```
-Make sure to export the `ROS_DISTRO` environment variable (use `humble` or `jazzy` depending on your installation):
+Make sure to export the `ROS_DISTRO` environment variable (use `jazzy` or `humble` depending on your installation):
 ```bash
-export ROS_DISTRO=humble  # or jazzy
+export ROS_DISTRO=jazzy  # or humble
 ```
 And then proceed to install the workspace dependencies:
 ```bash
@@ -497,7 +497,7 @@ The domain ID is used by DDS to compute the UDP ports that will be used for disc
 
 When using a "public" network using the domain id is a good technique to avoid extra noise with other ROS 2 system in the same network.
 
-See [ROS_DOMAIN_ID](https://docs.ros.org/en/humble/Concepts/Intermediate/About-Domain-ID.html)
+See [ROS_DOMAIN_ID](https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Domain-ID.html)
 
 TLDR? Export an environment variable with the same ID in **all** ROS 2 clients in the network for a correct discovery.
 ```
