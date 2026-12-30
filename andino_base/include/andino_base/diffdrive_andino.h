@@ -57,6 +57,8 @@ class DiffDriveAndino : public hardware_interface::SystemInterface {
     // Name of the left and right wheels.
     std::string left_wheel_name = "left_wheel";
     std::string right_wheel_name = "right_wheel";
+    // Name of the IMU sensor. Empty if the robot description has no IMU.
+    std::string imu_sensor_name = "";
     // Encoder parameters.
     int enc_ticks_per_rev = 700;
     // Communication parameters.
@@ -95,6 +97,9 @@ class DiffDriveAndino : public hardware_interface::SystemInterface {
   hardware_interface::return_type write(const rclcpp::Time& time, const rclcpp::Duration& period) override;
 
  private:
+  // Whether the robot description has an IMU sensor.
+  bool has_imu() const { return !config_.imu_sensor_name.empty(); }
+
   const std::string kLeftWheelNameParam{"left_wheel_name"};
   const std::string kRightWheelNameParam{"right_wheel_name"};
   const std::string kSerialDeviceParam{"serial_device"};
@@ -112,6 +117,8 @@ class DiffDriveAndino : public hardware_interface::SystemInterface {
   Wheel left_wheel_;
   // Right wheel of the robot.
   Wheel right_wheel_;
+  // Last reading of the IMU sensor. Its values are exported as state interfaces.
+  Mcu::ImuData imu_data_;
   // Logger.
   rclcpp::Logger logger_{rclcpp::get_logger("DiffDriveAndino")};
 };

@@ -51,6 +51,12 @@ using ::testing::Return;
 using CallbackReturn = hardware_interface::CallbackReturn;
 using ReturnType = hardware_interface::return_type;
 
+const std::vector<std::string> kImuInterfaces{
+    "orientation.x",         "orientation.y",         "orientation.z",      "orientation.w",
+    "angular_velocity.x",    "angular_velocity.y",    "angular_velocity.z", "linear_acceleration.x",
+    "linear_acceleration.y", "linear_acceleration.z",
+};
+
 class MockMcu : public Mcu {
  public:
   MOCK_METHOD(bool, is_connected, (), (const, override));
@@ -109,6 +115,19 @@ hardware_interface::HardwareInfo MakeHardwareInfo() {
   return info;
 }
 
+hardware_interface::ComponentInfo MakeSensor(const std::string& name,
+                                             const std::vector<std::string>& state_interfaces) {
+  hardware_interface::ComponentInfo sensor = MakeJoint(name, {}, state_interfaces);
+  sensor.type = "sensor";
+  return sensor;
+}
+
+hardware_interface::HardwareInfo MakeHardwareInfoWithImu() {
+  hardware_interface::HardwareInfo info = MakeHardwareInfo();
+  info.sensors = {MakeSensor("imu_sensor", kImuInterfaces)};
+  return info;
+}
+
 // The value accessors of the interface handles changed between ROS 2 distributions. These helpers
 // use the ones available in all of the supported distributions.
 #pragma GCC diagnostic push
@@ -136,8 +155,8 @@ class DiffDriveAndinoTest : public ::testing::Test {
   }
 
   // Initializes and configures the hardware interface, and exports its interfaces.
-  void Configure() {
-    ASSERT_EQ(diffdrive_.on_init(MakeHardwareInfo()), CallbackReturn::SUCCESS);
+  void Configure(const hardware_interface::HardwareInfo& info = MakeHardwareInfo()) {
+    ASSERT_EQ(diffdrive_.on_init(info), CallbackReturn::SUCCESS);
     ASSERT_EQ(diffdrive_.on_configure(state_), CallbackReturn::SUCCESS);
     for (hardware_interface::StateInterface& interface : diffdrive_.export_state_interfaces()) {
       state_interfaces_.emplace(interface.get_name(), std::move(interface));
@@ -250,6 +269,67 @@ TEST_F(DiffDriveAndinoTest, ReadFailsWhenMcuIsDisconnected) {
   ON_CALL(*mcu_, is_connected()).WillByDefault(Return(false));
 
   EXPECT_EQ(Read(), ReturnType::ERROR);
+}
+
+TEST_F(DiffDriveAndinoTest, WithoutImuItIsNeverQueried) {
+  EXPECT_CALL(*mcu_, is_imu_available()).Times(0);
+  EXPECT_CALL(*mcu_, read_encoders_and_imu()).Times(0);
+  Configure();
+
+  EXPECT_EQ(Read(), ReturnType::OK);
+}
+
+TEST_F(DiffDriveAndinoTest, InitFailsWithMoreThanOneSensor) {
+  hardware_interface::HardwareInfo info = MakeHardwareInfoWithImu();
+  info.sensors.push_back(MakeSensor("another_imu_sensor", kImuInterfaces));
+
+  EXPECT_EQ(diffdrive_.on_init(info), CallbackReturn::ERROR);
+}
+
+TEST_F(DiffDriveAndinoTest, InitFailsWhenTheSensorIsNotAnImu) {
+  hardware_interface::HardwareInfo info = MakeHardwareInfo();
+  info.sensors = {MakeSensor("range_sensor", {"range"})};
+
+  EXPECT_EQ(diffdrive_.on_init(info), CallbackReturn::ERROR);
+}
+
+TEST_F(DiffDriveAndinoTest, ConfigureFailsWhenTheImuIsNotDetected) {
+  ON_CALL(*mcu_, is_imu_available()).WillByDefault(Return(false));
+  ASSERT_EQ(diffdrive_.on_init(MakeHardwareInfoWithImu()), CallbackReturn::SUCCESS);
+
+  EXPECT_EQ(diffdrive_.on_configure(state_), CallbackReturn::ERROR);
+}
+
+TEST_F(DiffDriveAndinoTest, ExportsImuInterfacesWithoutDataUntilTheFirstRead) {
+  ON_CALL(*mcu_, is_imu_available()).WillByDefault(Return(true));
+  Configure(MakeHardwareInfoWithImu());
+
+  EXPECT_EQ(state_interfaces_.size(), 14u);
+  for (const std::string& name : kImuInterfaces) {
+    ASSERT_EQ(state_interfaces_.count("imu_sensor/" + name), 1u) << name;
+    EXPECT_TRUE(std::isnan(State("imu_sensor/" + name))) << name;
+  }
+}
+
+TEST_F(DiffDriveAndinoTest, ReadUpdatesTheWheelsAndTheImu) {
+  EXPECT_CALL(*mcu_, is_imu_available()).WillOnce(Return(true));
+  Configure(MakeHardwareInfoWithImu());
+  Mcu::EncodersAndImuData data;
+  data.encoders_data = {36, 72};
+  data.imu_data.orientation = {0.1, 0.2, 0.3, 0.4};
+  data.imu_data.angular_velocity = {1.5, 2.5, 3.5};
+  data.imu_data.linear_acceleration = {4.5, 5.5, 6.5};
+  EXPECT_CALL(*mcu_, read_encoders()).Times(0);
+  EXPECT_CALL(*mcu_, read_encoders_and_imu()).WillOnce(Return(data));
+
+  ASSERT_EQ(Read(), ReturnType::OK);
+
+  EXPECT_NEAR(State("left_wheel_joint/position"), 36 * kRadsPerTick, kTolerance);
+  EXPECT_NEAR(State("right_wheel_joint/position"), 72 * kRadsPerTick, kTolerance);
+  const std::vector<double> expected{0.1, 0.2, 0.3, 0.4, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5};
+  for (size_t i = 0; i < kImuInterfaces.size(); ++i) {
+    EXPECT_DOUBLE_EQ(State("imu_sensor/" + kImuInterfaces[i]), expected[i]) << kImuInterfaces[i];
+  }
 }
 
 TEST_F(DiffDriveAndinoTest, WriteConvertsVelocityToTicksPerSecond) {
