@@ -14,17 +14,20 @@
   <exec_depend>andino_description</exec_depend>
   <exec_depend>andino_control</exec_depend>
 
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>joy_linux</exec_depend>
+  <exec_depend>laser_filters</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ros2launch</exec_depend>
+  <exec_depend>rosbag2</exec_depend>
+  <exec_depend>rosbag2_storage_mcap</exec_depend>
   <exec_depend>rplidar_ros</exec_depend>
+  <exec_depend>rviz2</exec_depend>
   <exec_depend>teleop_twist_joy</exec_depend>
   <exec_depend>teleop_twist_keyboard</exec_depend>
-  <exec_depend>joy_linux</exec_depend>
   <exec_depend>v4l2_camera</exec_depend>
-  <exec_depend>laser_filters</exec_depend>
-  <exec_depend>rosbag2_storage_mcap</exec_depend>
   <exec_depend>xterm</exec_depend>
-
-  <test_depend>ament_lint_auto</test_depend>
-  <test_depend>ament_lint_common</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>
