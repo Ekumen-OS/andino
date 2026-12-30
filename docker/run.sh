@@ -36,13 +36,13 @@ set +e
 function show_help() {
   echo $'\nUsage:\t run.sh [OPTIONS] \n
   Options:\n
-  \t-i --image_name\t\t Name of the image to be run (default ros2_humble_andino).\n
-  \t-c --container_name\t Name of the container(default ros2_humble_andino_container).\n
-  \t-d --ros_distro\t\t ROS 2 distro to use: humble or jazzy (default humble).\n
+  \t-i --image_name\t\t Name of the image to be run (default andino:dev-<ros_distro>).\n
+  \t-c --container_name\t Name of the container(default ros2_<ros_distro>_andino_container).\n
+  \t-d --ros_distro\t\t ROS 2 distro to use: humble or jazzy (default jazzy).\n
   \t--use_nvidia\t\t Use nvidia runtime.\n
   Examples:\n
   \trun.sh\n
-  \trun.sh --ros_distro jazzy\n
+  \trun.sh --ros_distro humble\n
   \trun.sh --image_name custom_image_name --container_name custom_container_name \n'
 }
 
@@ -81,13 +81,13 @@ while [[ "$#" -gt 0 ]]; do
 done
 
 # Update the arguments to default values if needed.
-ROS_DISTRO=${ROS_DISTRO:-humble}
-IMAGE_NAME=${IMAGE_NAME:-ros2_${ROS_DISTRO}_andino}
+ROS_DISTRO=${ROS_DISTRO:-jazzy}
+IMAGE_NAME=${IMAGE_NAME:-andino:dev-${ROS_DISTRO}}
 CONTAINER_NAME=${CONTAINER_NAME:-ros2_${ROS_DISTRO}_andino_container}
 
 SSH_PATH=/home/$USER/.ssh
-WORKSPACE_SRC_CONTAINER=/home/$(whoami)/ws/src/$REPOSITORY_FOLDER_NAME
-WORKSPACE_ROOT_CONTAINER=/home/$(whoami)/ws
+WORKSPACE_SRC_CONTAINER=/home/andino/ws/src/$REPOSITORY_FOLDER_NAME
+WORKSPACE_ROOT_CONTAINER=/home/andino/ws
 SSH_AUTH_SOCK_USER=$SSH_AUTH_SOCK
 
 # Create cache folders to store colcon build files
@@ -115,7 +115,7 @@ sudo docker run --privileged --net=host --ipc=host --pid=host -it $NVIDIA_FLAGS 
        -v ${REPOSITORY_FOLDER_PATH}:$WORKSPACE_SRC_CONTAINER \
        -v ${REPOSITORY_FOLDER_PATH}/.build:$WORKSPACE_ROOT_CONTAINER/build:rw \
        -v ${REPOSITORY_FOLDER_PATH}/.install:$WORKSPACE_ROOT_CONTAINER/install:rw \
-       -v $SSH_PATH:$SSH_PATH \
+       -v $SSH_PATH:/home/andino/.ssh \
        --name $CONTAINER_NAME $IMAGE_NAME
 xhost -
 
