@@ -33,10 +33,10 @@
 # Images of the Andino ROS 2 packages. They are defined in docker-bake.hcl, see docker/README.md.
 #
 #   base ─┬─ dependencies (only resolves the names of the packages to install)
-#         └─ runtime-base ─┬─ runtime (+ the packages built in builder)
-#                          └─ toolchain ─┬─ builder
-#                                        ├─ test
-#                                        └─ dev
+#         └─ base-prod ─┬─ prod (+ the packages built in build-prod)
+#                       └─ base-dev ─┬─ build-prod
+#                                    ├─ build-dev
+#                                    └─ dev (+ the workspace built in build-dev)
 
 ARG ROS_DISTRO=jazzy
 
@@ -71,57 +71,51 @@ RUN resolve() { \
     resolve -t buildtool -t buildtool_export -t build -t build_export -t test > /dependencies/build.txt
 
 # The runtime dependencies of the packages.
-FROM base AS runtime-base
+FROM base AS base-prod
 COPY --from=dependencies /dependencies/runtime.txt /tmp/
 RUN apt-get update; \
     xargs apt-get install -y --no-install-recommends < /tmp/runtime.txt; \
     rm -rf /var/lib/apt/lists/* /tmp/runtime.txt
 
-# Adds what is needed to build and test the packages.
-FROM runtime-base AS toolchain
+# Adds what is needed to build, test and debug the packages.
+FROM base-prod AS base-dev
 COPY --from=dependencies /dependencies/build.txt /tmp/
+COPY docker/dev-requirements.txt /tmp/
 RUN apt-get update; \
-    xargs apt-get install -y --no-install-recommends \
-        build-essential python3-colcon-common-extensions < /tmp/build.txt; \
-    rm -rf /var/lib/apt/lists/* /tmp/build.txt
+    cat /tmp/build.txt /tmp/dev-requirements.txt | xargs apt-get install -y --no-install-recommends; \
+    rm -rf /var/lib/apt/lists/* /tmp/build.txt /tmp/dev-requirements.txt
 
-# Builds the packages that the runtime image installs.
-FROM toolchain AS builder
-COPY --parents andino_* src/
+# Builds the packages and their tests, in a workspace that keeps the code.
+FROM base-dev AS build-dev
+COPY --parents andino_* src/andino/
+RUN source "/opt/ros/${ROS_DISTRO}/setup.bash"; colcon build
+
+# Builds only what is needed to run the packages.
+FROM base-dev AS build-prod
+COPY --parents andino_* src/andino/
 RUN source "/opt/ros/${ROS_DISTRO}/setup.bash"; \
     colcon build --merge-install --install-base /opt/andino --cmake-args -DBUILD_TESTING=OFF
 
-# Runs the tests of the packages.
-FROM toolchain AS test
-USER andino
-COPY --chown=andino:andino --parents andino_* src/
-RUN source "/opt/ros/${ROS_DISTRO}/setup.bash"; colcon build
-CMD ["colcon", "test", "--event-handlers", "console_direct+", "--return-code-on-test-failure"]
-
-# Development environment. It doesn't contain the packages: the repository is mounted in the
-# workspace, so the user has the UID and GID of the host to be able to edit the files.
-FROM toolchain AS dev
+# Development image: the tools, the code, and the packages and tests already built. The user has the
+# UID and GID of the host, to be able to edit the repository when it is mounted over the code.
+FROM base-dev AS dev
 ARG USER_UID=1000
 ARG USER_GID=1000
-COPY docker/dev-requirements.txt /tmp/
-RUN apt-get update; \
-    xargs apt-get install -y --no-install-recommends < /tmp/dev-requirements.txt; \
-    rm /tmp/dev-requirements.txt; \
-    groupmod --non-unique --gid "${USER_GID}" andino; \
+RUN groupmod --non-unique --gid "${USER_GID}" andino; \
     usermod --non-unique --uid "${USER_UID}" --append --groups sudo andino; \
     chown -R andino:andino /home/andino; \
     echo 'andino ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/andino; \
     rosdep init
 USER andino
 RUN rosdep update --rosdistro "${ROS_DISTRO}"; \
-    mkdir src; \
     { \
         echo 'source "/opt/ros/${ROS_DISTRO}/setup.bash"'; \
         echo 'if [ -f ~/ws/install/setup.bash ]; then source ~/ws/install/setup.bash; fi'; \
         echo 'source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash'; \
     } >> ~/.bashrc
+COPY --from=build-dev --chown=andino:andino /home/andino/ws /home/andino/ws
 
-# Runs the robot.
-FROM runtime-base AS runtime
-COPY --from=builder /opt/andino /opt/andino
+# Production image: only the packages already built and their runtime dependencies.
+FROM base-prod AS prod
+COPY --from=build-prod /opt/andino /opt/andino
 USER andino

@@ -69,19 +69,21 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: Build the images
-      run: USER_UID=$(id -u) USER_GID=$(id -g) docker buildx bake --progress=plain {runtime,test,dev}-${{ matrix.ros_distro }}
+      run: USER_UID=$(id -u) USER_GID=$(id -g) docker buildx bake --progress=plain {dev,prod}-${{ matrix.ros_distro }}
     - name: Show the size of the images
       run: docker images andino
     - name: Run the tests
-      run: docker compose run --rm -T test
-    - name: Load the launch files in the runtime image
       run: |
-        docker run --rm andino:runtime-${{ matrix.ros_distro }} bash -ec '
+        docker run --rm andino:dev-${{ matrix.ros_distro }} \
+          colcon test --event-handlers console_direct+ --return-code-on-test-failure
+    - name: Load the launch files in the production image
+      run: |
+        docker run --rm andino:prod-${{ matrix.ros_distro }} bash -ec '
           for file in /opt/andino/share/andino_*/launch/*.launch.py; do
             echo "${file}"
             ros2 launch "${file}" --show-args > /dev/null
           done'
-    - name: Build the packages in the development image
+    - name: Build the packages from the repository mounted in the development image
       run: |
-        docker compose run --rm -T dev \
+        docker compose -f compose.yaml -f compose.dev.yaml run --rm -T andino \
           bash -ec 'colcon build && source install/setup.bash && ros2 pkg prefix andino_base'

@@ -54,23 +54,19 @@ group "default" {
 }
 
 # The images for the default distro.
-group "runtime" {
-  targets = ["runtime-jazzy"]
-}
-
-group "test" {
-  targets = ["test-jazzy"]
-}
-
 group "dev" {
   targets = ["dev-jazzy"]
+}
+
+group "prod" {
+  targets = ["prod-jazzy"]
 }
 
 # To add or remove a distro, edit the list below.
 target "all" {
   name = "${image}-${distro}"
   matrix = {
-    image  = ["runtime", "test", "dev"]
+    image  = ["dev", "prod"]
     distro = ["jazzy", "humble"]
   }
   context    = "."

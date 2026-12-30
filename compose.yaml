@@ -28,7 +28,8 @@
 # OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-# Containers for development, see docker/README.md. The images are built with docker-bake.hcl.
+# The containers of Andino, one for each part of the system that can be launched. They use the prod
+# image, compose.dev.yaml makes them use the development one. See docker/README.md.
 #
 # ANDINO_ROS_DISTRO selects the distro (jazzy by default). It isn't ROS_DISTRO because that one is
 # already set in the machines that have ROS installed.
@@ -36,8 +37,8 @@
 # There is a project for each distro, so that they don't share the build of the packages.
 name: andino-${ANDINO_ROS_DISTRO:-jazzy}
 
-# Common options of the containers that run ROS nodes.
-x-ros: &ros
+x-common: &common
+  image: andino:prod-${ANDINO_ROS_DISTRO:-jazzy}
   pull_policy: never
   init: true
   # Both are needed to communicate with the nodes in the host and in other containers (DDS uses
@@ -45,60 +46,35 @@ x-ros: &ros
   network_mode: host
   ipc: host
 
-x-environment: &environment
-  ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
-  DISPLAY: ${DISPLAY:-}
-  XAUTHORITY: /tmp/.xauthority
-  QT_X11_NO_MITSHM: 1
-
-x-volumes:
-  # Access to the X server with the credentials of the user, so xhost isn't needed.
-  - &x11-socket /tmp/.X11-unix:/tmp/.X11-unix
-  - &x11-credentials ${XAUTHORITY:-/dev/null}:/tmp/.xauthority:ro
-  # The devices, including the ones connected later. Only the ones allowed below can be used.
-  - &devices /dev:/dev
-
 services:
-  # Development environment, with the repository mounted in the workspace.
-  dev:
-    <<: *ros
-    image: andino:dev-${ANDINO_ROS_DISTRO:-jazzy}
-    environment: *environment
+  # The robot: description, control, lidar and camera.
+  andino:
+    <<: *common
+    command: ros2 launch andino_bringup andino_robot.launch.py
+    environment:
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
     volumes:
-      - *x11-socket
-      - *x11-credentials
-      - *devices
-      - workspace:/home/andino/ws
-      - .:/home/andino/ws/src/andino
+      # Includes the devices connected later. Only the ones allowed below can be used.
+      - /dev:/dev
     device_cgroup_rules:
-      - c 13:* rmw   # Joystick
       - c 81:* rmw   # Camera
       - c 166:* rmw  # Serial ports (ttyACM)
       - c 188:* rmw  # Serial ports (ttyUSB)
-      - c 226:* rmw  # GPU
-    stdin_open: true
-    tty: true
 
-  # Runs the tests of the packages. The image contains the code.
-  test:
-    image: andino:test-${ANDINO_ROS_DISTRO:-jazzy}
-    pull_policy: never
-    profiles: [test]
-
-  # Visualizes the robot, with the packages installed in the runtime image.
+  # Visualizes the robot. It has a profile because it is usually launched in another computer.
   rviz:
-    <<: *ros
-    image: andino:runtime-${ANDINO_ROS_DISTRO:-jazzy}
+    <<: *common
     profiles: [rviz]
     command: ros2 launch andino_bringup rviz.launch.py
-    environment: *environment
+    environment:
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
+      DISPLAY: ${DISPLAY:-}
+      XAUTHORITY: /tmp/.xauthority
+      QT_X11_NO_MITSHM: 1
     volumes:
-      - *x11-socket
-      - *x11-credentials
-      - *devices
+      # Access to the X server with the credentials of the user, so xhost isn't needed.
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - ${XAUTHORITY:-/dev/null}:/tmp/.xauthority:ro
+      - /dev:/dev
     device_cgroup_rules:
       - c 226:* rmw  # GPU
-
-volumes:
-  # The workspace, which keeps the build of the packages.
-  workspace:
