@@ -3,7 +3,6 @@
 #### Prerequisites
 
 - [Docker Engine](https://docs.docker.com/engine/install/ubuntu/), with the Buildx and Compose plugins (the official packages include them).
-- For NVIDIA GPU support, the drivers and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html). *Skip this step if you don't have an NVIDIA graphics card*
 
 #### Quick start
 
@@ -121,9 +120,3 @@ docker compose run --rm test
 ##### Graphical applications
 
 They use the X server of the host with your credentials, which are taken from `XAUTHORITY`. If the applications can't connect to the display and that variable isn't set, set it (e.g. `export XAUTHORITY=~/.Xauthority`).
-
-To use an NVIDIA GPU, add its configuration:
-
-```sh
-docker compose -f compose.yaml -f compose.nvidia.yaml run --rm dev
-```
