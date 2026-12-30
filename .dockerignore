@@ -1,0 +1,10 @@
+# Only what the images of docker/Dockerfile need. The firmware image has its own context.
+*
+!andino_*
+!docker/dev-requirements.txt
+!docker/entrypoint.sh
+
+**/.pio
+**/__pycache__
+**/coverage
+andino_hardware/docs

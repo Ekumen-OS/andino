@@ -1,0 +1,14 @@
+bash-completion
+curl
+evtest
+gdb
+git
+joystick
+jstest-gtk
+nano
+openssh-client
+python3-colcon-argcomplete
+python3-pip
+python3-rosdep
+sudo
+tmux
