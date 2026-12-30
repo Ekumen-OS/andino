@@ -1,4 +1,4 @@
-FROM python:3.15-slim-bookworm
+FROM python:3.15-slim-trixie
 
 ENV DEBIAN_FRONTEND=noninteractive
 

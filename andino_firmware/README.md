@@ -155,7 +155,7 @@ The IMU values are the orientation as a quaternion, the angular velocity in rad/
 
 ### Test it!
 
-Create a serial connection (at 115200 baud, unless the board is a Blue Pill), e.g. with the PlatformIO serial monitor (`pio device monitor`, or through Docker: `docker compose -f docker/compose.yaml run --rm dev pio device monitor`). Remember to terminate every message with a carriage return.
+Create a serial connection (at 115200 baud, unless the board is a Blue Pill), e.g. with the PlatformIO serial monitor (`pio device monitor`, or through Docker: `docker compose -f docker/compose.yaml run --rm firmware pio device monitor`). Remember to terminate every message with a carriage return.
 
 * **Open loop verification**
   - Send `setpwm 255 255` to go full speed.
@@ -178,10 +178,10 @@ Create a serial connection (at 115200 baud, unless the board is a Blue Pill), e.
 [`tools/hw_check.py`](./tools/hw_check.py) validates that the hardware connections to the MCU and the firmware flashing work as expected. Connect the board through USB, flash the firmware, and run (from the `andino_firmware` directory):
 
 ```bash
-docker compose -f docker/compose.yaml run --rm dev python tools/hw_check.py --port /dev/ttyUSB0
+docker compose -f docker/compose.yaml run --rm firmware python tools/hw_check.py --port /dev/ttyUSB0
 ```
 
-The serial port of the board can be found with `docker compose -f docker/compose.yaml run --rm dev pio device list` (usually `/dev/ttyUSB0` for the Arduino boards and `/dev/ttyACM0` for the Blue Pill). If `--port` is omitted, the tool will attempt to use the only device connected, if there is one.
+The serial port of the board can be found with `docker compose -f docker/compose.yaml run --rm firmware pio device list` (usually `/dev/ttyUSB0` for the Arduino boards and `/dev/ttyACM0` for the Blue Pill). If `--port` is omitted, the tool will attempt to use the only device connected, if there is one.
 
 The tool runs all the checks, one after the other:
 
@@ -197,5 +197,5 @@ The tool runs all the checks, one after the other:
 The checks have their own unit tests, run against a simulated robot and user:
 
 ```bash
-docker compose -f docker/compose.yaml run --rm dev python -m unittest discover -s tools
+docker compose -f docker/compose.yaml run --rm firmware python -m unittest discover -s tools
 ```

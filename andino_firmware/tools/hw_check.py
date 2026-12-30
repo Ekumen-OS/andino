@@ -33,7 +33,7 @@
 
 Run it from the `andino_firmware` directory, with the board connected through USB:
 
-  docker compose -f docker/compose.yaml run --rm dev python tools/hw_check.py --port /dev/ttyUSB0
+  docker compose -f docker/compose.yaml run --rm firmware python tools/hw_check.py --port /dev/ttyUSB0
 
 It runs all the checks, which only rely on the firmware serial protocol:
 

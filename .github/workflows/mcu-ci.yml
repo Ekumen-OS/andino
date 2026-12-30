@@ -54,48 +54,47 @@ jobs:
 
   build_and_test:
     runs-on: ubuntu-latest
+    env:
+      # The packages of PlatformIO are stored in the runner, to be able to cache them.
+      PIO_CACHE: /home/runner/.platformio
 
     steps:
       - uses: actions/checkout@v7
+      - name: Build the image
+        working-directory: ./andino_firmware
+        run: docker buildx bake -f docker/docker-bake.hcl --progress=plain
       - uses: actions/cache@v6
         with:
           # The platforms and packages (toolchains, frameworks) are large, specially the STM32 ones
           # (about 1.8 GB), so they are cached. The key depends on the versions in platformio.ini,
           # and a cache of an older version of the file is used to avoid downloading everything.
           path: |
-            ~/.cache/pip
             ~/.platformio/.cache
             ~/.platformio/platforms
             ~/.platformio/packages
-          key: ${{ runner.os }}-pio-${{ hashFiles('andino_firmware/platformio.ini') }}
+          key: ${{ runner.os }}-pio-docker-${{ hashFiles('andino_firmware/platformio.ini') }}
           restore-keys: |
-            ${{ runner.os }}-pio-
-      - uses: actions/setup-python@v7
-        with:
-          # The version of the Docker image, which gcovr needs (3.10 or newer).
-          python-version: '3.11'
-      - name: Install PlatformIO Core and gcovr
-        # The same pinned versions as the Docker image.
-        run: pip install -r andino_firmware/docker/requirements.txt
-      - name: Build application
-        working-directory: ./andino_firmware
-        run: pio run
-      - name: Run static analysis
-        working-directory: ./andino_firmware
-        run: pio check --fail-on-defect=medium
-      - name: Run unit tests
-        working-directory: ./andino_firmware
-        run: pio test --environment=desktop
-      - name: Generate the code coverage report
-        working-directory: ./andino_firmware
+            ${{ runner.os }}-pio-docker-
+      - name: Set up the container
+        # RUN executes a command in it with the user of the runner. The directory of PlatformIO has
+        # to exist, otherwise Docker creates it owned by root.
         run: |
-          scripts/coverage.sh coverage
-          cat coverage/summary.md >> "${GITHUB_STEP_SUMMARY}"
+          mkdir -p "${PIO_CACHE}"
+          echo "RUN=env UID=$(id -u) GID=$(id -g) docker compose -f andino_firmware/docker/compose.yaml run --rm -T firmware" >> "${GITHUB_ENV}"
+      - name: Build application
+        run: ${RUN} pio run
+      - name: Run static analysis
+        run: ${RUN} pio check --fail-on-defect=medium
+      - name: Run unit tests
+        run: ${RUN} pio test --environment=desktop
+      - name: Generate the code coverage report
+        run: |
+          ${RUN} scripts/coverage.sh coverage
+          cat andino_firmware/coverage/summary.md >> "${GITHUB_STEP_SUMMARY}"
       - name: Upload the code coverage report
         uses: actions/upload-artifact@v7
         with:
           name: coverage-report
           path: andino_firmware/coverage/
       - name: Run tools unit tests
-        working-directory: ./andino_firmware
-        run: python -m unittest discover -s tools
+        run: ${RUN} python -m unittest discover -s tools
