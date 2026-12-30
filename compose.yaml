@@ -1,0 +1,104 @@
+# BSD 3-Clause License
+#
+# Copyright (c) 2026, Ekumen Inc.
+# All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this
+#    list of conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice,
+#    this list of conditions and the following disclaimer in the documentation
+#    and/or other materials provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its
+#    contributors may be used to endorse or promote products derived from
+#    this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+# DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+# FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+# DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+# SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+# CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+# OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+# Containers for development, see docker/README.md. The images are built with docker-bake.hcl.
+#
+# ANDINO_ROS_DISTRO selects the distro (jazzy by default). It isn't ROS_DISTRO because that one is
+# already set in the machines that have ROS installed.
+
+# There is a project for each distro, so that they don't share the build of the packages.
+name: andino-${ANDINO_ROS_DISTRO:-jazzy}
+
+# Common options of the containers that run ROS nodes.
+x-ros: &ros
+  pull_policy: never
+  init: true
+  # Both are needed to communicate with the nodes in the host and in other containers (DDS uses
+  # shared memory between the ones that share the network).
+  network_mode: host
+  ipc: host
+
+x-environment: &environment
+  ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
+  DISPLAY: ${DISPLAY:-}
+  XAUTHORITY: /tmp/.xauthority
+  QT_X11_NO_MITSHM: 1
+
+x-volumes:
+  # Access to the X server with the credentials of the user, so xhost isn't needed.
+  - &x11-socket /tmp/.X11-unix:/tmp/.X11-unix
+  - &x11-credentials ${XAUTHORITY:-/dev/null}:/tmp/.xauthority:ro
+  # The devices, including the ones connected later. Only the ones allowed below can be used.
+  - &devices /dev:/dev
+
+services:
+  # Development environment, with the repository mounted in the workspace.
+  dev:
+    <<: *ros
+    image: andino:dev-${ANDINO_ROS_DISTRO:-jazzy}
+    environment: *environment
+    volumes:
+      - *x11-socket
+      - *x11-credentials
+      - *devices
+      - workspace:/home/andino/ws
+      - .:/home/andino/ws/src/andino
+    device_cgroup_rules:
+      - c 13:* rmw   # Joystick
+      - c 81:* rmw   # Camera
+      - c 166:* rmw  # Serial ports (ttyACM)
+      - c 188:* rmw  # Serial ports (ttyUSB)
+      - c 226:* rmw  # GPU
+    stdin_open: true
+    tty: true
+
+  # Runs the tests of the packages. The image contains the code.
+  test:
+    image: andino:test-${ANDINO_ROS_DISTRO:-jazzy}
+    pull_policy: never
+    profiles: [test]
+
+  # Visualizes the robot, with the packages installed in the runtime image.
+  rviz:
+    <<: *ros
+    image: andino:runtime-${ANDINO_ROS_DISTRO:-jazzy}
+    profiles: [rviz]
+    command: ros2 launch andino_bringup rviz.launch.py
+    environment: *environment
+    volumes:
+      - *x11-socket
+      - *x11-credentials
+      - *devices
+    device_cgroup_rules:
+      - c 226:* rmw  # GPU
+
+volumes:
+  # The workspace, which keeps the build of the packages.
+  workspace:

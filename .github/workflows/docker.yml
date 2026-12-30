@@ -38,6 +38,7 @@ on:
       - '.dockerignore'
       - '.github/workflows/docker.yml'
       - 'andino_*/package.xml'
+      - 'compose*.yaml'
       - 'docker/**'
       - 'docker-bake.hcl'
   pull_request:
@@ -63,14 +64,16 @@ jobs:
             runner: ubuntu-24.04
           - arch: arm64
             runner: ubuntu-24.04-arm
+    env:
+      ANDINO_ROS_DISTRO: ${{ matrix.ros_distro }}
     steps:
     - uses: actions/checkout@v7
     - name: Build the images
-      run: docker buildx bake --progress=plain {runtime,test,dev}-${{ matrix.ros_distro }}
+      run: USER_UID=$(id -u) USER_GID=$(id -g) docker buildx bake --progress=plain {runtime,test,dev}-${{ matrix.ros_distro }}
     - name: Show the size of the images
       run: docker images andino
     - name: Run the tests
-      run: docker run --rm andino:test-${{ matrix.ros_distro }}
+      run: docker compose run --rm -T test
     - name: Load the launch files in the runtime image
       run: |
         docker run --rm andino:runtime-${{ matrix.ros_distro }} bash -ec '
@@ -80,5 +83,5 @@ jobs:
           done'
     - name: Build the packages in the development image
       run: |
-        docker run --rm --volume "${PWD}:/home/andino/ws/src/andino:ro" andino:dev-${{ matrix.ros_distro }} \
+        docker compose run --rm -T dev \
           bash -ec 'colcon build && source install/setup.bash && ros2 pkg prefix andino_base'

@@ -27,7 +27,7 @@ _Note: For videos go to [Media](#selfie-media) section._
 - :ledger: [`andino_description`](./andino_description): Contains the URDF description of the robot.
 - :hammer_and_pick: [`andino_firmware`](./andino_firmware): Contains the code be run in the microcontroller for interfacing low level hardware with the SBC.
 - :gear: [`andino_base`](./andino_base): [ROS Control hardware interface](https://control.ros.org/master/doc/ros2_control/hardware_interface/doc/writing_new_hardware_interface.html) is implemented.
-- :control_knobs: [`andino_control`](./andino_control/): It launches the [`controller_manager`](https://control.ros.org/humble/doc/ros2_control/controller_manager/doc/userdoc.html) along with the [ros2 controllers](https://control.ros.org/master/doc/ros2_controllers/doc/controllers_index.html): [diff_drive_controller](https://control.ros.org/master/doc/ros2_controllers/diff_drive_controller/doc/userdoc.html) and the [joint_state_broadcaster](https://control.ros.org/master/doc/ros2_controllers/joint_state_broadcaster/doc/userdoc.html).
+- :control_knobs: [`andino_control`](./andino_control/): It launches the [`controller_manager`](https://control.ros.org/jazzy/doc/ros2_control/controller_manager/doc/userdoc.html) along with the [ros2 controllers](https://control.ros.org/master/doc/ros2_controllers/doc/controllers_index.html): [diff_drive_controller](https://control.ros.org/master/doc/ros2_controllers/diff_drive_controller/doc/userdoc.html) and the [joint_state_broadcaster](https://control.ros.org/master/doc/ros2_controllers/joint_state_broadcaster/doc/userdoc.html).
 - :world_map: [`andino_slam`](./andino_slam/): Provides support for SLAM with your `andino` robot.
 - :compass: [`andino_navigation`](./andino_navigation/): Navigation stack based on `nav2`.
 
@@ -63,12 +63,16 @@ Remember to first go over the assembly instructions at [`andino_hardware`](./and
 ### Platforms
 
 - ROS 2:
+  - Jazzy Jalisco (recommended)
   - Humble Hawksbill
-  - Jazzy Jalisco
 - OS:
-  - Ubuntu 22.04 Jammy Jellyfish (Humble)
   - Ubuntu 24.04 Noble Numbat (Jazzy)
-  - Ubuntu Mate 22.04 / Ubuntu Server 24.04 (On real robot e.g: Raspberry Pi 4B)
+  - Ubuntu 22.04 Jammy Jellyfish (Humble)
+  - Ubuntu Server 24.04 / Ubuntu Mate 22.04 (On real robot e.g: Raspberry Pi 4B)
+
+### Docker
+
+The [`docker`](./docker) folder provides containers to develop, test and visualize the robot in your computer, without installing ROS. See its [README](./docker/README.md).
 
 ### Via ansible
 
@@ -78,7 +82,7 @@ See [`andino_ansible_config`](https://github.com/garyservin/andino_ansible_confi
 
 #### Dependencies
 
-1. Install ROS 2: [Humble](https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debians.html) or [Jazzy](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)
+1. Install ROS 2: [Jazzy](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html) (recommended) or [Humble](https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debians.html)
 2. Install [colcon](https://colcon.readthedocs.io/en/released/user/installation.html)
 
 #### colcon workspace
@@ -253,4 +257,4 @@ Issues or PRs are always welcome! Please refer to [CONTRIBUTING](CONTRIBUTING.md
 
 ## Code development
 
-Note that a [`Docker`](./docker) folder is provided for easy setting up the workspace.
+Use the [Docker development environment](./docker/README.md), which has all the tools and dependencies already installed.
