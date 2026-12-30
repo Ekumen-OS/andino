@@ -44,13 +44,14 @@ x-dev: &dev
     - ${XAUTHORITY:-/dev/null}:/tmp/.xauthority:ro
     - workspace:/home/andino/ws
     - .:/home/andino/ws/src/andino
-  device_cgroup_rules:
-    - c 13:* rmw   # Joystick
-    - c 226:* rmw  # GPU
 
 services:
   andino:
     <<: *dev
+    # Added to the ones of compose.yaml, and can't be repeated.
+    device_cgroup_rules:
+      - c 13:* rmw   # Joystick
+      - c 226:* rmw  # GPU
 
   rviz:
     <<: *dev
