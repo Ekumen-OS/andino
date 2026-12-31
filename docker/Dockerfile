@@ -30,7 +30,7 @@
 # OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-# Images of the Andino ROS 2 packages. They are defined in docker-bake.hcl, see docker/README.md.
+# Images of the Andino ROS 2 packages. They are defined in docker-bake.hcl, see README.md.
 #
 #   base ─┬─ dependencies (only resolves the names of the packages to install)
 #         └─ base-prod ─┬─ prod (+ the packages built in build-prod)

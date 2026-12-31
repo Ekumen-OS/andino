@@ -28,34 +28,39 @@
 # OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-# Makes the services of compose.yaml use the development image, with the repository mounted over the
-# code of the image. They share the workspace, so they launch what was built in any of them.
+# Images of the Andino ROS 2 packages, see README.md. Run it from the root of the repository:
 #
-#   export COMPOSE_FILE=compose.yaml:compose.dev.yaml
+#   docker buildx bake -f docker/docker-bake.hcl andino       Production image
+#   docker buildx bake -f docker/docker-bake.hcl andino-dev   Development image
 
-x-dev: &dev
-  image: andino-dev:latest
-  environment:
-    DISPLAY: ${DISPLAY:-}
-    XAUTHORITY: /tmp/.xauthority
-    QT_X11_NO_MITSHM: 1
-  volumes:
-    - /tmp/.X11-unix:/tmp/.X11-unix
-    - ${XAUTHORITY:-/dev/null}:/tmp/.xauthority:ro
-    - workspace:/home/andino/ws
-    - .:/home/andino/ws/src/andino
+variable "USER_UID" {
+  description = "UID of the user of the development image, which should be the one of the host."
+  default     = "1000"
+}
 
-services:
-  andino:
-    <<: *dev
-    # Added to the ones of compose.yaml, and can't be repeated.
-    device_cgroup_rules:
-      - c 13:* rmw   # Joystick
-      - c 226:* rmw  # GPU
+variable "USER_GID" {
+  description = "GID of the user of the development image, which should be the one of the host."
+  default     = "1000"
+}
 
-  rviz:
-    <<: *dev
+group "default" {
+  targets = ["andino-dev"]
+}
 
-volumes:
-  # Starts with the content of the image, and keeps what is built later.
-  workspace:
+target "andino" {
+  context    = "."
+  dockerfile = "docker/Dockerfile"
+  target     = "prod"
+  tags       = ["andino:latest"]
+}
+
+target "andino-dev" {
+  context    = "."
+  dockerfile = "docker/Dockerfile"
+  target     = "dev"
+  tags       = ["andino-dev:latest"]
+  args = {
+    USER_UID = USER_UID
+    USER_GID = USER_GID
+  }
+}
