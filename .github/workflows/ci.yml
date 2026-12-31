@@ -9,6 +9,9 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 # Cancel previously running PR jobs
 concurrency:
   group: '${{ github.workflow }} @ ${{ github.event.pull_request.head.label || github.head_ref || github.ref }}'
@@ -28,6 +31,7 @@ jobs:
         pip install pre-commit
         pre-commit run --show-diff-on-failure --files $(git ls-files andino_base)
 
+  # Checks that the packages build and pass their tests as any other ROS package, without the images.
   compile_and_test:
     name: Compile and test (${{ matrix.ros_distro }})
     runs-on: ubuntu-latest
@@ -50,3 +54,38 @@ jobs:
         package-name: andino_base andino_bringup andino_control andino_description andino_firmware andino_hardware andino_slam andino_navigation
         target-ros2-distro: ${{ matrix.ros_distro }}
         import-token: ${{ secrets.GITHUB_TOKEN }}
+
+  # Checks the images used for development and to run the robot, see docker/README.md.
+  docker_images:
+    name: Docker images (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+    - uses: actions/checkout@v7
+    - name: Build the images
+      run: USER_UID=$(id -u) USER_GID=$(id -g) docker buildx bake --progress=plain andino andino-dev
+    - name: Show the size of the images
+      run: docker images 'andino*'
+    - name: Run the tests
+      run: |
+        docker run --rm andino-dev \
+          colcon test --event-handlers console_direct+ --return-code-on-test-failure
+    - name: Load the launch files in the production image
+      run: |
+        docker run --rm andino bash -ec '
+          for file in /opt/andino/share/andino_*/launch/*.launch.py; do
+            echo "${file}"
+            ros2 launch "${file}" --show-args > /dev/null
+          done'
+    - name: Build the packages from the repository mounted in the development image
+      run: |
+        docker compose -f compose.yaml -f compose.dev.yaml run --rm -T andino \
+          bash -ec 'colcon build && source install/setup.bash && ros2 pkg prefix andino_base'

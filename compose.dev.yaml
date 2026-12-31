@@ -34,7 +34,7 @@
 #   export COMPOSE_FILE=compose.yaml:compose.dev.yaml
 
 x-dev: &dev
-  image: andino:dev-${ANDINO_ROS_DISTRO:-jazzy}
+  image: andino-dev:latest
   environment:
     DISPLAY: ${DISPLAY:-}
     XAUTHORITY: /tmp/.xauthority

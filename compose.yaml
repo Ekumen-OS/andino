@@ -28,17 +28,13 @@
 # OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-# The containers of Andino, one for each part of the system that can be launched. They use the prod
-# image, compose.dev.yaml makes them use the development one. See docker/README.md.
-#
-# ANDINO_ROS_DISTRO selects the distro (jazzy by default). It isn't ROS_DISTRO because that one is
-# already set in the machines that have ROS installed.
+# The containers of Andino, one for each part of the system that can be launched. They use the andino
+# image, compose.dev.yaml makes them use the development one (andino-dev). See docker/README.md.
 
-# There is a project for each distro, so that they don't share the build of the packages.
-name: andino-${ANDINO_ROS_DISTRO:-jazzy}
+name: andino
 
 x-common: &common
-  image: andino:prod-${ANDINO_ROS_DISTRO:-jazzy}
+  image: andino:latest
   pull_policy: never
   init: true
   # Both are needed to communicate with the nodes in the host and in other containers (DDS uses

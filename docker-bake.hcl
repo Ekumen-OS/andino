@@ -30,14 +30,8 @@
 
 # Images of the Andino ROS 2 packages, see docker/README.md.
 #
-#   docker buildx bake dev          Development image for the default distro
-#   docker buildx bake dev-humble   The same one for another distro
-#   docker buildx bake all          All the images for all the distros
-
-variable "IMAGE" {
-  description = "Name of the images, without the tag."
-  default     = "andino"
-}
+#   docker buildx bake andino       Production image
+#   docker buildx bake andino-dev   Development image
 
 variable "USER_UID" {
   description = "UID of the user of the development image, which should be the one of the host."
@@ -50,31 +44,23 @@ variable "USER_GID" {
 }
 
 group "default" {
-  targets = ["dev"]
+  targets = ["andino-dev"]
 }
 
-# The images for the default distro.
-group "dev" {
-  targets = ["dev-jazzy"]
-}
-
-group "prod" {
-  targets = ["prod-jazzy"]
-}
-
-# To add or remove a distro, edit the list below.
-target "all" {
-  name = "${image}-${distro}"
-  matrix = {
-    image  = ["dev", "prod"]
-    distro = ["jazzy", "humble"]
-  }
+target "andino" {
   context    = "."
   dockerfile = "docker/Dockerfile"
-  target     = image
-  tags       = ["${IMAGE}:${image}-${distro}"]
-  args = merge(
-    { ROS_DISTRO = distro },
-    image == "dev" ? { USER_UID = USER_UID, USER_GID = USER_GID } : {}
-  )
+  target     = "prod"
+  tags       = ["andino:latest"]
+}
+
+target "andino-dev" {
+  context    = "."
+  dockerfile = "docker/Dockerfile"
+  target     = "dev"
+  tags       = ["andino-dev:latest"]
+  args = {
+    USER_UID = USER_UID
+    USER_GID = USER_GID
+  }
 }
