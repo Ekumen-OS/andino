@@ -31,7 +31,7 @@
 # Makes the services of compose.yaml use the development image, with the repository mounted over the
 # code of the image. They share the workspace, so they launch what was built in any of them.
 #
-#   export COMPOSE_FILE=docker/compose.yaml:docker/compose.dev.yaml
+#   export COMPOSE_FILE=compose.yaml:docker/compose.dev.yaml
 
 x-dev: &dev
   image: andino-dev:latest
@@ -43,7 +43,8 @@ x-dev: &dev
     - /tmp/.X11-unix:/tmp/.X11-unix
     - ${XAUTHORITY:-/dev/null}:/tmp/.xauthority:ro
     - workspace:/home/andino/ws
-    - ..:/home/andino/ws/src/andino
+    # Relative to the directory of compose.yaml, the first file.
+    - .:/home/andino/ws/src/andino
 
 services:
   andino:

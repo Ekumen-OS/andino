@@ -71,7 +71,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: Build the images
-      run: USER_UID=$(id -u) USER_GID=$(id -g) docker buildx bake -f docker/docker-bake.hcl --progress=plain andino andino-dev
+      run: USER_UID=$(id -u) USER_GID=$(id -g) docker buildx bake --progress=plain andino andino-dev
     - name: Show the size of the images
       run: docker images 'andino*'
     - name: Run the tests
@@ -87,5 +87,5 @@ jobs:
           done'
     - name: Build the packages from the repository mounted in the development image
       run: |
-        docker compose -f docker/compose.yaml -f docker/compose.dev.yaml run --rm -T andino \
+        docker compose -f compose.yaml -f docker/compose.dev.yaml run --rm -T andino \
           bash -ec 'colcon build && source install/setup.bash && ros2 pkg prefix andino_base'

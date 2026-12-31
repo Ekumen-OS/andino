@@ -12,17 +12,17 @@ There are two images: `andino-dev`, with the code and the development tools, and
 
 To build the development image:
 ```bash
-docker buildx bake -f docker/docker-bake.hcl andino-dev
+docker buildx bake andino-dev
 ```
 
 If your UID and GID aren't 1000 (see `id`), set them to be able to edit the repository from the container:
 ```bash
-USER_UID=$(id -u) USER_GID=$(id -g) docker buildx bake -f docker/docker-bake.hcl andino-dev
+USER_UID=$(id -u) USER_GID=$(id -g) docker buildx bake andino-dev
 ```
 
 To build the production image:
 ```bash
-docker buildx bake -f docker/docker-bake.hcl andino
+docker buildx bake andino
 ```
 
 ---
@@ -31,7 +31,7 @@ docker buildx bake -f docker/docker-bake.hcl andino
 
 Select the development configuration, which mounts the repository in the containers. The rest of the commands in this guide need it, so execute this once in each terminal:
 ```bash
-export COMPOSE_FILE=docker/compose.yaml:docker/compose.dev.yaml
+export COMPOSE_FILE=compose.yaml:docker/compose.dev.yaml
 ```
 
 Build the packages, and do it again after changing the code:
@@ -95,5 +95,5 @@ docker compose --profile '*' down
 
 To launch what runs on the robot, without mounting the repository, use only the main configuration:
 ```bash
-docker compose -f docker/compose.yaml up andino
+docker compose -f compose.yaml up andino
 ```

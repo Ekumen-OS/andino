@@ -28,10 +28,10 @@
 # OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-# Images of the Andino ROS 2 packages, see README.md. Run it from the root of the repository:
+# Images of the Andino ROS 2 packages, see docker/README.md.
 #
-#   docker buildx bake -f docker/docker-bake.hcl andino       Production image
-#   docker buildx bake -f docker/docker-bake.hcl andino-dev   Development image
+#   docker buildx bake andino       Production image
+#   docker buildx bake andino-dev   Development image
 
 variable "USER_UID" {
   description = "UID of the user of the development image, which should be the one of the host."

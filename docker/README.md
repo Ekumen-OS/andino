@@ -9,11 +9,14 @@ The images have ROS 2 Jazzy and all the dependencies of the packages, so there i
 ## Directory Layout
 
 - **`Dockerfile`**: Definition of the images, with a stage for each one.
-- **`docker-bake.hcl`**: Docker Bake configuration that builds the images.
-- **`compose.yaml`**: Docker Compose configuration with the services that launch each part of the system.
 - **`compose.dev.yaml`**: Additional configuration that makes the services use the development image and mounts the repository in it.
 - **`dev-requirements.txt`**: Development tools installed in the development image.
 - **`entrypoint.sh`**: Entrypoint of the images, which sources ROS 2 and the packages.
+
+The files that Docker looks for by default are in the root of the repository, so the commands don't need their path:
+
+- **[`docker-bake.hcl`](../docker-bake.hcl)**: Docker Bake configuration that builds the images.
+- **[`compose.yaml`](../compose.yaml)**: Docker Compose configuration with the services that launch each part of the system.
 
 ---
 
@@ -44,18 +47,18 @@ Execute all the commands in this document from the **root of the repository** (t
 ### 1. Build the Docker Image
 To build the development image:
 ```bash
-docker buildx bake -f docker/docker-bake.hcl andino-dev
+docker buildx bake andino-dev
 ```
 
 The user of this image must have the same UID and GID as yours to be able to edit the repository. They are 1000 by default, if yours are different (see `id`) set them:
 ```bash
-USER_UID=$(id -u) USER_GID=$(id -g) docker buildx bake -f docker/docker-bake.hcl andino-dev
+USER_UID=$(id -u) USER_GID=$(id -g) docker buildx bake andino-dev
 ```
 
 ### 2. Select the Development Configuration
 To use the development image, execute this once in each terminal:
 ```bash
-export COMPOSE_FILE=docker/compose.yaml:docker/compose.dev.yaml
+export COMPOSE_FILE=compose.yaml:docker/compose.dev.yaml
 ```
 
 ### 3. Open a Terminal in the Container
@@ -96,22 +99,22 @@ The services are named after what they launch:
 
 By default they use the production image. To build it:
 ```bash
-docker buildx bake -f docker/docker-bake.hcl andino
+docker buildx bake andino
 ```
 
 To launch the robot:
 ```bash
-docker compose -f docker/compose.yaml up andino
+docker compose up andino
 ```
 
 To visualize it, in the same computer or in another one:
 ```bash
-docker compose -f docker/compose.yaml up rviz
+docker compose up rviz
 ```
 
 To use other launch arguments, or to run something else, add the command:
 ```bash
-docker compose -f docker/compose.yaml run --rm andino ros2 launch andino_bringup andino_robot.launch.py include_imu:=True
+docker compose run --rm andino ros2 launch andino_bringup andino_robot.launch.py include_imu:=True
 ```
 
 `ROS_DOMAIN_ID` is taken from the host machine if it is set.
@@ -128,7 +131,7 @@ The repository is mounted in `~/ws/src/andino`, so the changes are shared with t
 
 To start from scratch, remove the volume. Do it also after building the image with other UID or GID:
 ```bash
-docker compose -f docker/compose.yaml -f docker/compose.dev.yaml down --volumes
+docker compose -f compose.yaml -f docker/compose.dev.yaml down --volumes
 ```
 
 ### Dependencies
@@ -170,6 +173,6 @@ FROM ros:humble-ros-core AS base
 
 It is the only change needed. Then, remove the workspace of the previous version and build the images again:
 ```bash
-docker compose -f docker/compose.yaml -f docker/compose.dev.yaml down --volumes
-docker buildx bake -f docker/docker-bake.hcl andino andino-dev
+docker compose -f compose.yaml -f docker/compose.dev.yaml down --volumes
+docker buildx bake andino andino-dev
 ```
