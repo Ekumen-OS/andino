@@ -1,12 +1,12 @@
 <div align="center">
 
-  ![Logo White](./docs/logo_white.svg#gh-dark-mode-only)
+  ![Logo White](./docs/images/logo_white.svg#gh-dark-mode-only)
 
 </div>
 
 <div align="center">
 
-  ![Logo Black](./docs/logo_black.svg#gh-light-mode-only)
+  ![Logo Black](./docs/images/logo_black.svg#gh-light-mode-only)
 
 </div>
 
@@ -15,7 +15,7 @@ It is fully integrated with ROS 2 and it is a great base platform to improve ski
 With its open-source design, anyone can modify and customize the robot to suit their specific needs.
 
 <p align="center">
-  <img src="docs/real_robot.png" width=900 />
+  <img src="docs/images/real_robot.png" width=900 />
 </p>
 
 _Note: For videos go to [Media](#selfie-media) section._
@@ -49,7 +49,7 @@ Projects built upon Andino! :rocket:
 
 ## :busts_in_silhouette: Community
 
-[<img src="docs/discord-mark-blue.png" width=30 hspace="20"/>](https://discord.gg/tHhH32CTHu) Join our Discord and contribute to the community!
+[<img src="docs/images/discord-mark-blue.png" width=30 hspace="20"/>](https://discord.gg/tHhH32CTHu) Join our Discord and contribute to the community!
 
 
 ## :pick: Robot Assembly
@@ -262,4 +262,4 @@ Issues or PRs are always welcome! Please refer to [CONTRIBUTING](CONTRIBUTING.md
 
 ## Code development
 
-Use the [Docker development environment](./docker/README.md), which has all the tools and dependencies already installed.
+See the [development guide](./docs/development.md) to build the packages and launch the stack in your computer with Docker, which has all the tools and dependencies already installed.

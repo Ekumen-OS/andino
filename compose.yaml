@@ -29,7 +29,8 @@
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 # The containers of Andino, one for each part of the system that can be launched. They use the andino
-# image, compose.dev.yaml makes them use the development one (andino-dev). See docker/README.md.
+# image, and docker/compose.dev.yaml makes them use the development one (andino-dev). See
+# docker/README.md.
 
 name: andino
 
